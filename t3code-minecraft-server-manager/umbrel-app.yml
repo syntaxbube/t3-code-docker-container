@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-minecraft-server-manager
 category: gaming
 name: Minecraft Server Manager
-version: "0.15.0"
+version: "0.15.0-umbrel.1"
 tagline: Host and manage Minecraft servers with plugins, mods and backups
 icon: https://raw.githubusercontent.com/syntaxbube/t3-code-docker-container/main/assets/minecraft-server-manager.svg
 description: >-
@@ -40,7 +40,9 @@ description: >-
   This community package is independently maintained and is not an official
   Minecraft, Mojang, Microsoft or Umbrel release.
 releaseNotes: >-
-  Initial release, packaging Minecraft Server Manager v0.15.0.
+  Stopping the app now gracefully stops its Minecraft servers, so they no
+  longer keep using CPU and memory. Servers set to start on panel boot start
+  again when the app starts.
 developer: "anefzaoui (upstream); packaged by syntaxbube"
 website: https://github.com/anefzaoui/minecraft-server-manager
 dependencies: []
