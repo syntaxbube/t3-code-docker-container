@@ -1,0 +1,189 @@
+import importlib.util
+import io
+from pathlib import Path
+import shutil
+import struct
+import sys
+import tarfile
+import tempfile
+import unittest
+
+import yaml
+
+SCRIPTS = Path(__file__).parents[1] / 'scripts'
+sys.path.insert(0, str(SCRIPTS))
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f'{name}.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+updater = load('update_apps')
+checker = load('check_images')
+ROOT = Path(__file__).parents[1]
+CONFIG = updater.load_config()
+
+
+class TagSelectionTests(unittest.TestCase):
+    rule = {'tags': r'v(?P<version>\d+\.\d+\.\d+)'}
+
+    def test_picks_highest_stable_and_never_downgrades(self):
+        tags = ['v1.2.3', 'v1.10.0', 'v1.9.9', 'v2.0.0-rc.1', 'latest', 'v1.10.0-alpine']
+        self.assertEqual(updater.newest_tag(self.rule, 'v1.2.3', tags), 'v1.10.0')
+        self.assertIsNone(updater.newest_tag(self.rule, 'v1.10.0', tags))
+        self.assertIsNone(updater.newest_tag(self.rule, 'v3.0.0', tags))
+
+    def test_same_major_holds_databases(self):
+        rule = {'tags': r'(?P<version>\d+\.\d+)-alpine', 'same_major': True}
+        tags = ['16.11-alpine', '16.16-alpine', '17.9-alpine', '18.7-alpine', '16.16']
+        self.assertEqual(updater.newest_tag(rule, '16.11-alpine', tags), '16.16-alpine')
+
+    def test_linuxserver_date_tags_are_ignored(self):
+        rule = CONFIG['images']['lscr.io/linuxserver/healthchecks']
+        self.assertEqual(updater.newest_tag(rule, '5.0.3', ['5.0.20261020', '5.0.4']), '5.0.4')
+
+    def test_unmatched_current_tag_is_an_error(self):
+        with self.assertRaises(ValueError):
+            updater.newest_tag(self.rule, 'latest', ['v1.0.0'])
+
+    def test_versions_compare_numerically(self):
+        self.assertGreater(updater.version_key('2026.1117.0'), updater.version_key('2026.1106.0'))
+        self.assertGreater(updater.version_key('0.9.1.4'), updater.version_key('0.9.1'))
+
+
+class ManifestTests(unittest.TestCase):
+    def test_version_bumps(self):
+        self.assertEqual(updater.bump_version('1.2.3-umbrel.4', '1.3.0'), '1.3.0-umbrel.1')
+        self.assertEqual(updater.bump_version('1.2.3-umbrel.4', None), '1.2.3-umbrel.5')
+        with self.assertRaises(ValueError):
+            updater.bump_version('1.2.3', None)
+
+    def test_replace_manifest_keeps_other_fields(self):
+        text = 'name: X\nversion: "1.0.0-umbrel.1"\nreleaseNotes: >-\n  Old\n  notes.\ndeveloper: Y\n'
+        result = updater.replace_manifest(text, '1.1.0-umbrel.1', ['New notes.'])
+        self.assertEqual(yaml.safe_load(result), {
+            'name': 'X', 'version': '1.1.0-umbrel.1', 'releaseNotes': 'New notes.', 'developer': 'Y'})
+
+
+class ApplyTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        shutil.copytree(ROOT / 't3code-paperclip', self.root / 't3code-paperclip')
+
+    def run_apply(self, tags):
+        return updater.apply('t3code-paperclip', CONFIG, list_tags=lambda reg, repo: tags[repo],
+                             resolve=lambda reg, repo, tag: ('sha256:' + 'f' * 64, {}), root=self.root)
+
+    def test_primary_update_resets_revision_and_pins_digest(self):
+        current = updater.services('t3code-paperclip', self.root)
+        result = self.run_apply({
+            'paperclipai/paperclip': ['2026.1117.0', '2026.1201.0', '2026.1201.0-canary.1'],
+            'library/postgres': [updater.image_tag(current['db']), '18.9-alpine', '19.1-alpine'],
+        })
+        compose = yaml.safe_load((self.root / 't3code-paperclip/docker-compose.yml').read_text())['services']
+        manifest = yaml.safe_load((self.root / 't3code-paperclip/umbrel-app.yml').read_text())
+        self.assertEqual(compose['server']['image'], 'ghcr.io/paperclipai/paperclip:2026.1201.0@sha256:' + 'f' * 64)
+        self.assertEqual(compose['db']['image'], 'postgres:18.9-alpine@sha256:' + 'f' * 64)
+        self.assertEqual(manifest['version'], '2026.1201.0-umbrel.1')
+        self.assertIn('Updated Paperclip to 2026.1201.0.', manifest['releaseNotes'])
+        self.assertIn('18.9-alpine', manifest['releaseNotes'])
+        self.assertEqual(result['title'], 'Update Paperclip to 2026.1201.0-umbrel.1')
+
+    def test_sidecar_only_update_bumps_revision(self):
+        current = updater.services('t3code-paperclip', self.root)
+        before = yaml.safe_load((self.root / 't3code-paperclip/umbrel-app.yml').read_text())['version']
+        self.run_apply({'paperclipai/paperclip': [updater.image_tag(current['server'])],
+                        'library/postgres': ['18.9-alpine']})
+        after = yaml.safe_load((self.root / 't3code-paperclip/umbrel-app.yml').read_text())['version']
+        self.assertEqual(after, updater.bump_version(before, None))
+
+    def test_no_updates_changes_nothing(self):
+        current = updater.services('t3code-paperclip', self.root)
+        before = (self.root / 't3code-paperclip/docker-compose.yml').read_text()
+        tags = {'paperclipai/paperclip': [updater.image_tag(current['server'])],
+                'library/postgres': [updater.image_tag(current['db'])]}
+        self.assertIsNone(self.run_apply(tags))
+        self.assertEqual(before, (self.root / 't3code-paperclip/docker-compose.yml').read_text())
+
+
+class ConfigCoverageTests(unittest.TestCase):
+    def test_every_app_and_image_has_a_rule(self):
+        apps = {p.parent.name for p in ROOT.glob('t3code-*/umbrel-app.yml')} - {'t3code-t3-code'}
+        self.assertEqual(apps, set(CONFIG['apps']))
+        for app, settings in CONFIG['apps'].items():
+            images = updater.services(app)
+            if settings.get('skip'):
+                continue
+            self.assertIn(settings['primary'], images, app)
+            manifest = yaml.safe_load((ROOT / app / 'umbrel-app.yml').read_text())
+            primary_rule = CONFIG['images'][updater.image_name(images[settings['primary']])]
+            primary_version = updater.tag_version(primary_rule, updater.image_tag(images[settings['primary']]))
+            self.assertTrue(str(manifest['version']).startswith(primary_version + '-umbrel.'), app)
+            for service, ref in images.items():
+                rule = CONFIG['images'].get(updater.image_name(ref))
+                self.assertIsNotNone(rule, f'{app}/{service}')
+                self.assertIsNotNone(updater.tag_version(rule, updater.image_tag(ref)), f'{app}/{service}: {ref}')
+
+
+def elf(load_segments, phoff=64, size=None):
+    """A minimal 64-bit AArch64 ELF header followed by PT_LOAD program headers at phoff."""
+    header = bytearray(max(size or 0, phoff + 56 * len(load_segments)))
+    header[:6] = b'\x7fELF\x02\x01'
+    struct.pack_into('<H', header, 18, 183)
+    struct.pack_into('<Q', header, 32, phoff)
+    struct.pack_into('<HH', header, 54, 56, len(load_segments))
+    for i, (offset, vaddr) in enumerate(load_segments):
+        struct.pack_into('<IIQQ', header, phoff + i * 56, 1, 4, offset, vaddr)
+    return bytes(header)
+
+
+def layer(files):
+    """A tar layer from {path: bytes | ('link', target) | None (empty marker file)}."""
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode='w') as tar:
+        for path, content in files.items():
+            info = tarfile.TarInfo(path)
+            if isinstance(content, tuple):
+                info.type, info.linkname = tarfile.LNKTYPE, content[1]
+                tar.addfile(info)
+            else:
+                data = content or b''
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+    buffer.seek(0)
+    return buffer
+
+
+GOOD = elf([(0, 0), (0x4000, 0x14000)])
+BAD = elf([(0, 0), (0x5000, 0x14000)])
+
+
+class PageScanTests(unittest.TestCase):
+    def test_alignment(self):
+        self.assertIsNone(checker.misaligned_segment(GOOD))
+        self.assertIn('0x5000', checker.misaligned_segment(BAD))
+        self.assertIsNone(checker.misaligned_segment(b'#!/bin/sh\n' + b'x' * 100))
+        x86 = bytearray(BAD)
+        struct.pack_into('<H', x86, 18, 62)
+        self.assertIsNone(checker.misaligned_segment(bytes(x86)))
+
+    def test_program_headers_at_end_of_large_file(self):
+        relocated = elf([(0, 0), (0x5000, 0x14000)], phoff=200000, size=200200)
+        self.assertEqual(set(checker.scan_layers([layer({'lib/big.so': relocated})])), {'lib/big.so'})
+
+    def test_layers_whiteouts_links_and_ignores(self):
+        bad = checker.scan_layers([
+            layer({'usr/lib/a.so': BAD, 'usr/lib/b.so': BAD, 'opt/x/c.so': BAD, 'ok.so': GOOD,
+                   'skip/d.so': BAD, './usr/lib/link.so': ('link', './usr/lib/a.so')}),
+            layer({'usr/lib/.wh.b.so': None, 'opt/x/.wh..wh..opq': None, 'opt/x/new.so': GOOD,
+                   'ok.so': BAD}),
+        ], ignore=['skip/*'])
+        self.assertEqual(set(bad), {'usr/lib/a.so', 'usr/lib/link.so', 'ok.so'})
+
+
+if __name__ == '__main__':
+    unittest.main()

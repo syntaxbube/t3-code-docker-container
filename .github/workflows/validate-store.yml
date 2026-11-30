@@ -5,15 +5,29 @@ on:
     paths:
       - '*/umbrel-app.yml'
       - '*/docker-compose.yml'
+      - '*/exports.sh'
+      - 't3code-*/data/**'
       - 'umbrel-app-store.yml'
       - 'scripts/validate.py'
+      - 'scripts/app-updates.yml'
+      - 'scripts/update_apps.py'
+      - 'scripts/check_images.py'
+      - 'scripts/registry.py'
+      - 'tests/test_update_apps.py'
       - '.github/workflows/validate-store.yml'
   pull_request:
     paths:
       - '*/umbrel-app.yml'
       - '*/docker-compose.yml'
+      - '*/exports.sh'
+      - 't3code-*/data/**'
       - 'umbrel-app-store.yml'
       - 'scripts/validate.py'
+      - 'scripts/app-updates.yml'
+      - 'scripts/update_apps.py'
+      - 'scripts/check_images.py'
+      - 'scripts/registry.py'
+      - 'tests/test_update_apps.py'
       - '.github/workflows/validate-store.yml'
 permissions:
   contents: read
@@ -24,3 +38,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML
       - run: python scripts/validate.py
+      - name: Updater and image check unit tests
+        run: python -m unittest tests/test_update_apps.py

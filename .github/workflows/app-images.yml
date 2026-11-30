@@ -1,0 +1,75 @@
+name: App images
+# Checks the upstream images of apps changed in a pull request: both architectures, ARM64
+# binaries load with 16 KB pages (Raspberry Pi 5), and the app boots the way umbrelOS starts it.
+# T3 Code builds its own image and is tested by the Container image workflow instead.
+on:
+  pull_request:
+    paths:
+      - 't3code-*/**'
+      - '!t3code-t3-code/**'
+      - 'scripts/check_images.py'
+      - 'scripts/registry.py'
+      - 'scripts/app-updates.yml'
+      - '.github/workflows/app-images.yml'
+  workflow_dispatch:
+    inputs:
+      apps:
+        description: 'Space-separated app ids to check; empty checks every app'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: app-images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    outputs:
+      apps: ${{ steps.list.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML
+      - id: list
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_APPS: ${{ inputs.apps }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          all_apps() {
+            python3 -c 'import json, yaml; print(json.dumps(sorted(yaml.safe_load(open("scripts/app-updates.yml"))["apps"])))'
+          }
+          checker_changed() {
+            git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE '^(scripts/(check_images\.py|registry\.py|app-updates\.yml)|\.github/workflows/app-images\.yml)$'
+          }
+          if [ "$EVENT" = pull_request ] && checker_changed; then
+            apps=$(all_apps)  # a change to the checks re-checks every app
+          elif [ "$EVENT" = pull_request ]; then
+            apps=$(python3 scripts/check_images.py --changed "origin/$BASE_REF" --list)
+          elif [ -n "$INPUT_APPS" ]; then
+            apps=$(python3 -c 'import json, sys; print(json.dumps(sys.argv[1:]))' $INPUT_APPS)
+          else
+            apps=$(all_apps)
+          fi
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "Checking: $apps"
+  check:
+    needs: detect
+    if: needs.detect.outputs.apps != '[]'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        app: ${{ fromJSON(needs.detect.outputs.apps) }}
+    env:
+      GHCR_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet PyYAML zstandard
+      - name: Check images and boot ${{ matrix.app }}
+        run: python3 scripts/check_images.py "${{ matrix.app }}" --boot --report report.md
+      - if: always()
+        run: test -f report.md && cat report.md >> "$GITHUB_STEP_SUMMARY" || true
