@@ -32,8 +32,9 @@ description: >-
 
   Game ports start at 25565 and are published on your Umbrel by each server.
   To let friends join from the internet, forward that port on your router.
-  Delete servers in the panel before uninstalling this app; server containers
-  are not removed with the app.
+  Stopping the app stops its Minecraft servers. Servers set to start on panel
+  boot start again with the app. Delete servers in the panel before
+  uninstalling; their containers are not removed with the app.
 
 
   This community package is independently maintained and is not an official

@@ -55,6 +55,12 @@ assert re.fullmatch(r'ghcr.io/anefzaoui/minecraft-server-manager:v[\d.]+@sha256:
 assert panel['volumes'] == ['${APP_DATA_DIR}/data:/data', '/var/run/docker.sock:/var/run/docker.sock']
 assert panel['environment']['DATA_DIR_HOST'] == '${APP_DATA_DIR}/data'
 assert panel['environment']['TRUST_PROXY'] == '1'
+# Server containers are siblings, so a sidecar must stop them when the app stops.
+shutdown = services['shutdown']
+assert re.fullmatch(r'docker:[\d.]+-cli@sha256:[0-9a-f]{64}', shutdown['image'])
+assert shutdown['depends_on'] == ['panel'] and shutdown['environment']['DATA_DIR_HOST'] == '${APP_DATA_DIR}/data'
+assert shutdown['volumes'] == ['/var/run/docker.sock:/var/run/docker.sock']
+assert 'trap stop_servers TERM' in shutdown['command'][0] and 'docker stop' in shutdown['command'][0]
 assert (root / app_id / 'data/.gitkeep').exists()
 
 print(f'Store manifest and {len(app_dirs)} apps (metadata, proxy, persistence, pinned images): valid')

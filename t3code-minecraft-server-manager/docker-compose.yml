@@ -22,3 +22,36 @@ services:
     volumes:
       - ${APP_DATA_DIR}/data:/data
       - /var/run/docker.sock:/var/run/docker.sock
+  # Minecraft servers are sibling containers the panel creates, so stopping the app does not
+  # stop them. This service stops this app's server containers when Umbrel stops the app.
+  # It depends on the panel, so Compose stops it first and the panel records clean stops.
+  # Servers with "Start on panel boot" start again with the app.
+  shutdown:
+    image: docker:29.10.1-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
+    restart: on-failure
+    depends_on:
+      - panel
+    # Covers the 90 second graceful stop below plus margin before Docker sends SIGKILL.
+    stop_grace_period: 2m
+    environment:
+      DATA_DIR_HOST: ${APP_DATA_DIR}/data
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        stop_servers() {
+          ids=""
+          for id in $$(docker ps -q --filter label=msm.id); do
+            src=$$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$$id")
+            case "$$src" in "$$DATA_DIR_HOST"/*) ids="$$ids $$id" ;; esac
+          done
+          if [ -n "$$ids" ]; then
+            echo "Stopping Minecraft servers:$$ids"
+            docker stop --time 90 $$ids >/dev/null
+          fi
+          exit 0
+        }
+        trap stop_servers TERM INT
+        echo "Waiting to stop Minecraft servers when the app stops."
+        while :; do sleep 3600 & wait $$!; done
