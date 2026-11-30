@@ -1,11 +1,7 @@
-<p align="center">
-  <img src="assets/icon.svg" alt="T3 Code icon" width="92">
-</p>
-
-<h1 align="center">T3 Code for Umbrel</h1>
+<h1 align="center">syntaxbube's App Store</h1>
 
 <p align="center">
-  Use Codex and Claude Code through T3 Code on your Umbrel server. Projects and credentials stay in persistent storage, and T3 Connect provides optional remote access.
+  An Umbrel community app store. Each app is packaged for AMD64 and ARM64, keeps its data in Umbrel's persistent storage, and pins its image by digest.
 </p>
 
 <p align="center">
@@ -16,9 +12,28 @@
 </p>
 
 > [!IMPORTANT]
-> This is an independent Umbrel community app store, not an official T3 Tools or Umbrel release. You'll need your own provider account. Any subscription or usage charges are separate.
+> This is an independent Umbrel community app store. The apps are packaged here, not released officially by their upstream developers or by Umbrel.
 
-## Features
+## Add the store
+
+1. In Umbrel, open **App Store → Community App Stores**.
+2. Add `https://github.com/syntaxbube/t3-code-docker-container`.
+3. Install apps from the store's page.
+
+## Apps
+
+| App | What it does |
+| --- | --- |
+| [**T3 Code**](#t3-code) | Codex and Claude Code in the browser, with optional T3 Connect remote access. |
+| [**Minecraft Server Manager**](#minecraft-server-manager) | Host Minecraft Java servers from a web panel, with plugin and mod installs. |
+
+## T3 Code
+
+<img src="assets/icon.svg" alt="T3 Code icon" width="64" align="right">
+
+Use Codex and Claude Code through T3 Code on your Umbrel server. Projects and credentials stay in persistent storage, and T3 Connect provides optional remote access. You'll need your own provider account. Any subscription or usage charges are separate.
+
+### Features
 
 - Use Codex or Claude Code in T3 Code's browser interface after enabling the provider in settings.
 - Install on an AMD64 or ARM64 Umbrel machine. The backend does not publish a port directly on the host.
@@ -26,7 +41,7 @@
 - Link T3 Connect if you want to access the server remotely from supported clients.
 - Get container releases built and smoke-tested for both architectures. GitHub Actions also checks for new stable T3 Code releases.
 
-## Requirements
+### Requirements
 
 | Requirement | Details |
 | --- | --- |
@@ -36,13 +51,11 @@
 | Network | Internet access for downloading the app and authenticating providers |
 | Optional | A T3 account to set up T3 Connect remote access |
 
-## Quick start
+### Quick start
 
-1. In Umbrel, open **App Store → Community App Stores**.
-2. Add this store: `https://github.com/syntaxbube/t3-code-docker-container`.
-3. Install **T3 Code** and open it from the Umbrel dashboard.
-4. Enter the app password from Umbrel's app details and select **Connect**.
-5. Go to **Settings → Providers**, enable Codex or Claude Code, and sign in.
+1. [Add the store](#add-the-store), install **T3 Code**, and open it from the Umbrel dashboard.
+2. Enter the app password from Umbrel's app details and select **Connect**.
+3. Go to **Settings → Providers**, enable Codex or Claude Code, and sign in.
 
 For Codex, select **Connect with ChatGPT**. For Claude Code, use the provider's sign-in flow. If needed, run `claude auth login` in the integrated terminal, follow the browser link, and paste the returned code into the terminal.
 
@@ -50,7 +63,7 @@ Create projects under `/home/node/projects`, or clone repositories there using t
 
 At `/umbrel`, previously paired browsers can select **Open T3 Code**. New pairing links expire after five minutes. To pair another browser, enter the app password again.
 
-## Remote access with T3 Connect
+### Remote access with T3 Connect
 
 To use T3 Connect:
 
@@ -61,7 +74,7 @@ To use T3 Connect:
 
 Linking or selecting **Disconnect** restarts the T3 server and interrupts running tasks, so make these changes when it is idle. Disconnect disables remote access but keeps the CLI authorization. The Cloudflare tunnel client is pinned to a specific version and its checksum is verified. It does not install a host service. Check external reachability with your T3 account after linking.
 
-## Storage, backups, and updates
+### Storage, backups, and updates
 
 Umbrel mounts `${APP_DATA_DIR}/data/home` at `/home/node` in the container. This directory holds projects, conversation history (`.t3`), provider credentials, and Git/SSH configuration.
 
@@ -75,9 +88,24 @@ Pinned tools: T3 Code **0.1.13**, Codex **0.167.0**, Claude Code **2.1.319** (do
 
 Codex and Claude Code remain pinned independently of automatic T3 Code updates. The [development guide](docs/development.md) explains how releases are built and published.
 
-## Troubleshooting
+### Troubleshooting
 
 The [troubleshooting guide](docs/troubleshooting.md) covers expired pairing links, provider sign-in, T3 Connect, persistent storage, and logs.
+
+## Minecraft Server Manager
+
+Packages [Minecraft Server Manager](https://github.com/anefzaoui/minecraft-server-manager) (MIT, upstream image pinned by digest, AMD64 and ARM64). It's a web panel for Paper, Purpur, Fabric, Forge, NeoForge, Quilt and Vanilla servers. It has a guided create wizard, a live console and chat, players, worlds, schedules, backups and a live map. Plugins and mods install from Modrinth, Hangar, SpigotMC, CurseForge (needs your API key) and GitHub Releases, with checksum verification.
+
+1. [Add the store](#add-the-store), install **Minecraft Server Manager**, and open it.
+2. The setup wizard asks for a 6-digit PIN. Right-click the app on the Umbrel home screen, choose **Troubleshoot**, and copy the `pin` value from the logs.
+3. Create the admin account, then create your first server.
+
+> [!WARNING]
+> The panel creates each Minecraft server as a sibling container on the host Docker daemon. It mounts `/var/run/docker.sock`, which is root-equivalent on your Umbrel. Use a strong password, enable two-factor authentication, and only give panel accounts to people you trust.
+
+- **Game ports** start at 25565 (TCP) and are published on the Umbrel host by each server container. Forward that port on your router so players can join from the internet.
+- **Data** lives in `${APP_DATA_DIR}/data`: worlds, mods, backups, the panel database and `.secret-key`, the key that encrypts stored secrets. Back up the whole directory.
+- **Stopping or uninstalling** the app doesn't touch the server containers. Stop servers in the panel first, and delete them before uninstalling.
 
 ## Development and contributing
 
@@ -86,3 +114,5 @@ See [Development and releases](docs/development.md) for architecture, CI, tests,
 ## Credits and license
 
 [T3 Code](https://github.com/pingdotgg/t3code) is developed by T3 Tools Inc. T3 Code and this packaging are MIT licensed. Bundled third-party tools have their own licenses and account requirements; see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The notices are also included in the image under `/usr/share/licenses/t3-umbrel/`. "T3", "Claude", "Codex" and other names belong to their owners and are used only to identify compatible software; this project is not affiliated with or endorsed by them.
+
+[Minecraft Server Manager](https://github.com/anefzaoui/minecraft-server-manager) is MIT licensed by its contributors and is used here as its unmodified upstream image. Minecraft is a trademark of Mojang Synergies AB; this store is not affiliated with Mojang or Microsoft.

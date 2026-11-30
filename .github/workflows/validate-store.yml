@@ -1,0 +1,26 @@
+name: Validate store
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*/umbrel-app.yml'
+      - '*/docker-compose.yml'
+      - 'umbrel-app-store.yml'
+      - 'scripts/validate.py'
+      - '.github/workflows/validate-store.yml'
+  pull_request:
+    paths:
+      - '*/umbrel-app.yml'
+      - '*/docker-compose.yml'
+      - 'umbrel-app-store.yml'
+      - 'scripts/validate.py'
+      - '.github/workflows/validate-store.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML
+      - run: python scripts/validate.py

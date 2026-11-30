@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 t3code-t3-code/data/home/*
 !t3code-t3-code/data/home/.gitkeep
+t3code-minecraft-server-manager/data/*
+!t3code-minecraft-server-manager/data/.gitkeep

@@ -1,0 +1,58 @@
+manifestVersion: 1
+id: t3code-minecraft-server-manager
+category: gaming
+name: Minecraft Server Manager
+version: "0.15.0"
+tagline: Host and manage Minecraft servers with plugins, mods and backups
+icon: https://raw.githubusercontent.com/syntaxbube/t3-code-docker-container/main/assets/minecraft-server-manager.svg
+description: >-
+  Create and run Minecraft Java servers from a clean web panel. Pick Paper,
+  Purpur, Fabric, Forge, NeoForge, Quilt or Vanilla in a guided wizard, then
+  manage everything from your browser: a live console and chat, players,
+  worlds, server.properties, scheduled tasks and backups.
+
+
+  Install plugins and mods from Modrinth, Hangar, SpigotMC, CurseForge and
+  GitHub Releases. Downloads are checksum-verified before they are installed.
+  Modpacks from Modrinth and CurseForge are supported. CurseForge needs your
+  own API key, which you can add in Settings.
+
+
+  First start: open the app and follow the setup wizard to create the admin
+  account. The wizard asks for a 6-digit setup PIN, which is printed once in
+  the app's logs: right-click the app on the Umbrel home screen, choose
+  Troubleshoot, and look for the "pin" value.
+
+
+  Each Minecraft server runs in its own container next to the panel, so the
+  panel needs access to the Docker daemon. That access is equivalent to root
+  on your Umbrel. Use a strong admin password, consider enabling two-factor
+  authentication, and only give panel accounts to people you trust.
+
+
+  Game ports start at 25565 and are published on your Umbrel by each server.
+  To let friends join from the internet, forward that port on your router.
+  Delete servers in the panel before uninstalling this app; server containers
+  are not removed with the app.
+
+
+  This community package is independently maintained and is not an official
+  Minecraft, Mojang, Microsoft or Umbrel release.
+releaseNotes: >-
+  Initial release, packaging Minecraft Server Manager v0.15.0.
+developer: "anefzaoui (upstream); packaged by syntaxbube"
+website: https://github.com/anefzaoui/minecraft-server-manager
+dependencies: []
+repo: https://github.com/anefzaoui/minecraft-server-manager
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 25564
+gallery:
+  - https://raw.githubusercontent.com/anefzaoui/minecraft-server-manager/v0.15.0/docs/screenshots/01-dashboard.png
+  - https://raw.githubusercontent.com/anefzaoui/minecraft-server-manager/v0.15.0/docs/screenshots/03-server-overview.png
+  - https://raw.githubusercontent.com/anefzaoui/minecraft-server-manager/v0.15.0/docs/screenshots/06-mods.png
+  - https://raw.githubusercontent.com/anefzaoui/minecraft-server-manager/v0.15.0/docs/screenshots/05-console.png
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container
