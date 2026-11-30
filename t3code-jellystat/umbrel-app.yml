@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-jellystat
 category: media
 name: Jellystat
-version: "1.1.12-umbrel.1"
+version: "1.1.12-umbrel.2"
 tagline: Statistics and watch history for your Jellyfin server
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/jellystat.svg
 description: >-
@@ -14,7 +14,8 @@ description: >-
   Jellyfin app on this Umbrel, use http://jellyfin_server_1:8096 and an API key
   created in Jellyfin's dashboard.
 releaseNotes: >-
-  Initial release.
+  Updated the bundled images of Jellystat.
+  postgres 18.1-alpine to 18.7-alpine.
 developer: "CyferShepard (upstream); packaged by syntaxbube"
 website: https://github.com/CyferShepard/Jellystat
 dependencies: []
