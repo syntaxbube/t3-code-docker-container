@@ -105,7 +105,8 @@ Packages [Minecraft Server Manager](https://github.com/anefzaoui/minecraft-serve
 
 - **Game ports** start at 25565 (TCP) and are published on the Umbrel host by each server container. Forward that port on your router so players can join from the internet.
 - **Data** lives in `${APP_DATA_DIR}/data`: worlds, mods, backups, the panel database and `.secret-key`, the key that encrypts stored secrets. Back up the whole directory.
-- **Stopping or uninstalling** the app doesn't touch the server containers. Stop servers in the panel first, and delete them before uninstalling.
+- **Stopping** the app gracefully stops every server it runs, so they no longer use CPU or memory. Servers with **Start on panel boot** start again when the app starts; others stay stopped until you start them.
+- **Uninstalling** leaves the stopped server containers behind. Delete servers in the panel before uninstalling.
 
 ## Development and contributing
 
