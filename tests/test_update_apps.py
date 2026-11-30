@@ -92,6 +92,7 @@ class ApplyTests(unittest.TestCase):
         self.assertIn('Updated Paperclip to 2026.1201.0.', manifest['releaseNotes'])
         self.assertIn('18.9-alpine', manifest['releaseNotes'])
         self.assertEqual(result['title'], 'Update Paperclip to 2026.1201.0-umbrel.1')
+        self.assertEqual(result['key'], 'ghcr.io/paperclipai/paperclip:2026.1201.0 postgres:18.9-alpine')
 
     def test_sidecar_only_update_bumps_revision(self):
         current = updater.services('t3code-paperclip', self.root)
@@ -183,6 +184,15 @@ class PageScanTests(unittest.TestCase):
                    'ok.so': BAD}),
         ], ignore=['skip/*'])
         self.assertEqual(set(bad), {'usr/lib/a.so', 'usr/lib/link.so', 'ok.so'})
+
+    def test_whiteouts_only_hide_lower_layers(self):
+        # A whiteout in a layer hides lower-layer files, wherever it sits in that layer's archive.
+        bad = checker.scan_layers([
+            layer({'opt/lib/old.so': BAD, 'usr/lib/x.so': BAD}),
+            layer({'opt/lib/new.so': BAD, 'opt/lib/.wh..wh..opq': None,
+                   'usr/lib/x.so': BAD, 'usr/lib/.wh.x.so': None}),
+        ])
+        self.assertEqual(set(bad), {'opt/lib/new.so', 'usr/lib/x.so'})
 
 
 if __name__ == '__main__':

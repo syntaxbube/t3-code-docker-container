@@ -69,9 +69,11 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           BRANCH="update-apps/$APP"
-          # A pull request for this exact update that was closed without merging means it was declined.
-          declined=$(gh pr list --head "$BRANCH" --state closed --json title,mergedAt \
-            --jq "[.[] | select(.title == \"$TITLE\" and .mergedAt == null)] | length")
+          # The new image tags identify the update. A pull request carrying the same marker that was
+          # closed without merging means this exact update was declined.
+          MARKER="<!-- update-apps: $(python3 -c 'import json; print(json.load(open("/tmp/summary.json"))["key"])') -->"
+          declined=$(MARKER="$MARKER" gh pr list --head "$BRANCH" --state closed --json body,mergedAt \
+            --jq '[.[] | select(.mergedAt == null and (.body | contains(env.MARKER)))] | length')
           if [ "$declined" != 0 ]; then
             echo "Skipping $TITLE: a pull request for it was closed without merging." >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -92,6 +94,8 @@ jobs:
             echo
             echo "Pull requests opened by GitHub Actions don't start other workflows. To re-run the checks"
             echo "here, run the App images workflow for \`$APP\`, or close and reopen this pull request."
+            echo
+            echo "$MARKER"
           } > /tmp/body.md
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

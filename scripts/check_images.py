@@ -77,23 +77,26 @@ def scan_layers(layers, ignore=()):
     """
     bad = {}
     for stream in layers:
+        # Whiteouts only hide entries from lower layers, wherever they appear in this layer's
+        # archive (OCI image spec), so this layer's own results are kept apart until the end.
+        current, replaced, hidden, opaque = {}, set(), set(), set()
         with tarfile.open(fileobj=stream, mode='r|') as tar:
             for member in tar:
                 path = member.name.removeprefix('./').lstrip('/')
                 directory, _, name = path.rpartition('/')
-                if name == '.wh..wh..opq':  # opaque directory: hide everything below from earlier layers
-                    prefix = directory + '/'
-                    bad = {p: v for p, v in bad.items() if not p.startswith(prefix)}
+                if name == '.wh..wh..opq':  # opaque directory: lower-layer children are hidden
+                    opaque.add(directory + '/')
                     continue
                 if name.startswith('.wh.'):
-                    hidden = (directory + '/' if directory else '') + name[4:]
-                    bad = {p: v for p, v in bad.items() if p != hidden and not p.startswith(hidden + '/')}
+                    hidden.add((directory + '/' if directory else '') + name[4:])
                     continue
-                bad.pop(path, None)
+                replaced.add(path)
+                current.pop(path, None)
                 if member.islnk():  # a hard link is the same file under another name
                     target = member.linkname.removeprefix('./').lstrip('/')
-                    if target in bad and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore):
-                        bad[path] = bad[target]
+                    problem = current.get(target, bad.get(target))
+                    if problem and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore):
+                        current[path] = problem
                     continue
                 if not member.isreg() or member.size < 64:
                     continue
@@ -108,7 +111,14 @@ def scan_layers(layers, ignore=()):
                 header += handle.read(max(0, end - 64))
                 problem = misaligned_segment(header)
                 if problem and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore):
-                    bad[path] = problem
+                    current[path] = problem
+        bad = {
+            path: problem for path, problem in bad.items()
+            if path not in replaced
+            and not any(path == h or path.startswith(h + '/') for h in hidden)
+            and not any(path.startswith(prefix) for prefix in opaque)
+        }
+        bad.update(current)
     return bad
 
 

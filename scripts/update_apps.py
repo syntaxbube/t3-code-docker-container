@@ -144,6 +144,9 @@ def apply(app, config, list_tags=registry.list_tags, resolve=registry.manifest, 
     manifest_path.write_text(replace_manifest(manifest_text, version, notes))
     table = '\n'.join(f'| `{service}` | `{name}` | `{old}` | `{new}` |' for service, name, old, new in lines)
     return {
+        # Identifies this exact update; a declined pull request is matched by it, not by the title,
+        # which stays the same when only a database or sidecar moves on to another release.
+        'key': ' '.join(sorted(f'{name}:{new}' for _, name, _, new in lines)),
         'app': app, 'name': manifest['name'], 'version': version,
         'title': f'Update {manifest["name"]} to {version}',
         'body': f'| Service | Image | From | To |\n| --- | --- | --- | --- |\n{table}\n',
