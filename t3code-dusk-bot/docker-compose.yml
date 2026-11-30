@@ -105,13 +105,13 @@ services:
               const { status, body: pairing } = await api("/api/auth/pairing", {
                 method: "POST", body: JSON.stringify({ label: "Umbrel browser", scopes: ["admin", "client"] }),
               });
-              if (status !== 200) throw new Error(`the server refused a pairing code (${status}): ${pairing.error ?? ""}`);
+              if (status !== 200) throw new Error(`the server refused a pairing code ($${status}): $${pairing.error ?? ""}`);
               expiresAt = pairing.expiresAt;
               const minutes = Math.round((expiresAt - Date.now()) / 60000);
-              console.log(`\nDusk Bot has no paired device yet. Open Dusk Bot from your Umbrel and enter this pairing code:\n\n    ${pairing.code}\n\nIt works for ${minutes} minutes; a new one follows here before it expires.\n`);
+              console.log(`\nDusk Bot has no paired device yet. Open Dusk Bot from your Umbrel and enter this pairing code:\n\n    $${pairing.code}\n\nIt works for $${minutes} minutes; a new one follows here before it expires.\n`);
             }
           } catch (error) {
-            console.log(`Pairing helper: ${error.message}`);
+            console.log(`Pairing helper: $${error.message}`);
           }
           await sleep(10000);
         }
