@@ -1,0 +1,24 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-minecraft-server-manager_panel_1
+      APP_PORT: 25564
+  panel:
+    image: ghcr.io/anefzaoui/minecraft-server-manager:v0.15.0@sha256:02e08a979cb59c0faa97c36ecb5055c2e6f299d9e9b50cb79f0ffbccd7235b8f
+    restart: on-failure
+    stop_grace_period: 30s
+    # Lets the panel reach host ports published by the server containers it creates (live map).
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    environment:
+      # The panel creates each Minecraft server as a sibling container on the host Docker
+      # daemon, so it needs the host path of its data directory to build bind mounts.
+      DATA_DIR_HOST: ${APP_DATA_DIR}/data
+      # Umbrel's app proxy is the only hop in front of the panel.
+      TRUST_PROXY: "1"
+      # Mark the session cookie Secure when the proxy reports HTTPS.
+      COOKIE_SECURE: auto
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
