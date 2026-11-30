@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-joplin-server
 category: files
 name: Joplin Server
-version: "3.7.6-umbrel.1"
+version: "3.7.6-umbrel.2"
 tagline: Sync your Joplin notes across all your devices
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/joplin.svg
 description: >-
@@ -20,7 +20,8 @@ description: >-
   The sync API is reachable without Umbrel's login so the Joplin apps can
   connect; Joplin's own accounts protect it.
 releaseNotes: >-
-  Initial release.
+  Updated the bundled images of Joplin Server.
+  postgres 16.11-alpine to 16.16-alpine.
 developer: "Laurent Cozic (upstream); packaged by syntaxbube"
 website: https://joplinapp.org
 dependencies: []
