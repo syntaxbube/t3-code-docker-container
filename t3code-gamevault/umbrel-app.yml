@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-gamevault
 category: media
 name: GameVault
-version: "17.2.0-umbrel.1"
+version: "17.2.0-umbrel.2"
 tagline: Your own library and launcher for DRM-free PC games
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/png/gamevault.png
 description: >-
@@ -23,7 +23,8 @@ description: >-
 
   GameVault is licensed for non-commercial use only (CC BY-NC-SA 4.0).
 releaseNotes: >-
-  Initial release.
+  Updated the bundled images of GameVault.
+  postgres 18.1-alpine to 18.7-alpine.
 developer: "Phalcode (upstream); packaged by syntaxbube"
 website: https://gamevau.lt
 dependencies: []
