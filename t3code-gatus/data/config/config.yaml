@@ -1,0 +1,23 @@
+# Gatus configuration: https://github.com/TwiN/gatus#configuration
+# Restart the app after editing this file.
+storage:
+  type: sqlite
+  path: /data/data.db
+
+endpoints:
+  - name: Umbrel dashboard
+    group: Umbrel
+    url: "http://host.docker.internal"
+    interval: 1m
+    conditions:
+      - "[STATUS] < 500"
+
+  - name: Internet DNS
+    group: Internet
+    url: "1.1.1.1"
+    interval: 5m
+    dns:
+      query-name: "example.com"
+      query-type: "A"
+    conditions:
+      - "[DNS_RCODE] == NOERROR"

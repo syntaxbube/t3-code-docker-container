@@ -1,0 +1,23 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-valheim_server_1
+      APP_PORT: 9001
+  server:
+    image: lloesche/valheim-server:sha-0ab6cdcc16dd@sha256:fde7829b12d39203e155b6209689b70234f8a27d12c4d48baf890cc2ae2c2df3
+    restart: on-failure
+    # Gives the server time to save the world before it is stopped.
+    stop_grace_period: 2m
+    ports:
+      - 2456-2457:2456-2457/udp
+    environment:
+      # SERVER_NAME, WORLD_NAME and SERVER_PASS come from this app's settings on Umbrel.
+      SERVER_PUBLIC: "false"
+      SUPERVISOR_HTTP: "true"
+      SUPERVISOR_HTTP_PORT: 9001
+      SUPERVISOR_HTTP_USER: admin
+      SUPERVISOR_HTTP_PASS: ${APP_PASSWORD}
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/config
+      - ${APP_DATA_DIR}/data/server:/opt/valheim

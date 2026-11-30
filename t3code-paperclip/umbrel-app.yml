@@ -1,0 +1,53 @@
+manifestVersion: 2.0
+id: t3code-paperclip
+storage:
+  dataRoot: data
+category: ai
+name: Paperclip
+version: "2026.1117.0-umbrel.1"
+tagline: A team of AI agents, with a database that runs on Raspberry Pi 5
+icon: https://raw.githubusercontent.com/paperclipai/paperclip/v2026.1117.0/ui/public/android-chrome-512x512.png
+requiresHttps: true
+description: >-
+  Paperclip is a self-hosted control center for running AI agents like a team.
+  Create a company, set a goal, hire agents with roles and reporting lines, then
+  review their plans, approve important decisions, and track their work from one
+  dashboard. It tracks projects, tasks, budgets, routines and activity history,
+  with an org chart, tickets, cost controls, approvals and audit logs.
+
+
+  This package runs Paperclip with its own PostgreSQL container instead of the
+  embedded database. Paperclip's embedded PostgreSQL can't load on Raspberry Pi 5
+  and other ARM devices whose kernel uses 16 KB memory pages, which makes the app
+  crash on startup. This package works on those devices and on every other
+  AMD64 or ARM64 Umbrel. It's a separate install from the official Paperclip
+  app and does not share its data.
+
+
+  Paperclip does not include an AI model. Connect your own provider keys and
+  tools, such as OpenAI, Anthropic/Claude, Codex, Gemini or OpenCode. Provider
+  usage may cost money, so set budgets before letting agents run unattended.
+
+
+  To use a Codex/ChatGPT or Claude Code subscription, sign in from umbrelOS >
+  Settings > Advanced > Terminal > App > Paperclip. To use API keys instead,
+  create secrets such as OPENAI_API_KEY or ANTHROPIC_API_KEY and assign them to
+  an agent or project.
+
+
+  Requires umbrelOS 2.0 or later, because Paperclip's setup needs HTTPS.
+releaseNotes: >-
+  Initial release, packaging Paperclip 2026.1117.0 with a separate PostgreSQL
+  18 database.
+developer: "Paperclip Labs, Inc. (upstream); packaged by syntaxbube"
+website: https://paperclip.ing/
+dependencies: []
+repo: https://github.com/paperclipai/paperclip
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8864
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

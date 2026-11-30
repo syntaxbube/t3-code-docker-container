@@ -1,0 +1,58 @@
+manifestVersion: 1
+id: t3code-valheim
+category: media
+name: Valheim Server
+version: "1.4.1-umbrel.1"
+tagline: Run a dedicated Valheim server with automatic updates and backups
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/png/valheim.png
+description: >-
+  Host your own Valheim world on your Umbrel. The server installs and updates
+  itself through Steam, saves the world on a schedule, and keeps backups.
+
+
+  Set the server name, world name and join password in this app's settings on
+  Umbrel. Players join through Steam's server browser or by connecting to your
+  Umbrel's address on port 2456. To let friends join from the internet,
+  forward UDP ports 2456-2457 on your router.
+
+
+  The app opens a small process manager where you can restart or stop the
+  server. Sign in with the username and password shown in this app's details.
+
+
+  Valheim's server only runs on AMD64 (x86-64) machines and needs about 4 GB of
+  free memory. It does not run on Raspberry Pi or other ARM devices.
+releaseNotes: >-
+  Initial release.
+developer: "community-valheim-tools (upstream); packaged by syntaxbube"
+website: https://github.com/community-valheim-tools/valheim-server-docker
+dependencies: []
+repo: https://github.com/community-valheim-tools/valheim-server-docker
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8842
+gallery: []
+path: ""
+defaultUsername: "admin"
+defaultPassword: "$APP_PASSWORD"
+deterministicPassword: true
+environment:
+  - name: SERVER_NAME
+    services:
+      - server
+    default: "Umbrel Valheim"
+    note: >-
+      The name players see in the server browser.
+  - name: WORLD_NAME
+    services:
+      - server
+    default: "Dedicated"
+    note: >-
+      The world to load or create. Changing it starts a new world.
+  - name: SERVER_PASS
+    services:
+      - server
+    default: "change-me-please"
+    note: >-
+      The password players need to join. At least 5 characters, and it must not appear in the server name. Change it before inviting friends.
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

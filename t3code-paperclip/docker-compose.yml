@@ -1,0 +1,46 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-paperclip_server_1
+      APP_PORT: 3100
+      PROXY_AUTH_ADD: "false"
+  server:
+    image: ghcr.io/paperclipai/paperclip:2026.1117.0@sha256:bdf38d10544dc6c831e16dc027f23ad586353ef3be1a1b2c6979e63b956aceb1
+    user: "1000:1000"
+    restart: on-failure
+    environment:
+      HOST: "0.0.0.0"
+      PAPERCLIP_HOME: "/paperclip"
+      PAPERCLIP_PUBLIC_URL: "https://${DEVICE_DOMAIN_NAME}:8864"
+      PAPERCLIP_API_URL: "http://127.0.0.1:3100"
+      PAPERCLIP_ALLOWED_HOSTNAMES: "${DEVICE_DOMAIN_NAME},${DEVICE_DOMAIN_NAME}:8864,${DEVICE_HOSTNAME},${DEVICE_HOSTNAME}:8864,${APP_DOMAIN},${APP_DOMAIN}:8864,${APP_HIDDEN_SERVICE},${APP_T3CODE_PAPERCLIP_LOCAL_IPS},t3code-paperclip_server_1"
+      BETTER_AUTH_SECRET: "${APP_SEED}"
+      PAPERCLIP_DEPLOYMENT_MODE: "authenticated"
+      PAPERCLIP_DEPLOYMENT_EXPOSURE: "private"
+      PAPERCLIP_TELEMETRY_DISABLED: "1"
+      DO_NOT_TRACK: "1"
+      # Use the separate Postgres container instead of Paperclip's embedded PostgreSQL. The
+      # embedded ARM64 binaries cannot load on 16 KB page kernels such as the Raspberry Pi 5
+      # default (paperclipai/paperclip#15250), which makes the app crash-loop on startup.
+      DATABASE_URL: "postgres://paperclip:paperclip@t3code-paperclip_db_1:5432/paperclip"
+    volumes:
+      - ${APP_DATA_DIR}/data/paperclip:/paperclip
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:18.1-alpine@sha256:aa6eb304ddb6dd26df23d05db4e5cb05af8951cda3e0dc57731b771e0ef4ab29
+    restart: on-failure
+    stop_grace_period: 1m
+    environment:
+      POSTGRES_USER: paperclip
+      POSTGRES_PASSWORD: paperclip
+      POSTGRES_DB: paperclip
+    volumes:
+      - ${APP_DATA_DIR}/data/db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U paperclip -d paperclip"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

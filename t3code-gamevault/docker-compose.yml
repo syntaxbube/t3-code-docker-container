@@ -1,0 +1,37 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-gamevault_server_1
+      APP_PORT: 8080
+      PROXY_AUTH_WHITELIST: "/api/*"
+  server:
+    image: phalcode/gamevault-backend:17.2.0@sha256:a2d4fe2cb4bc6cc0cd6badb57162692b108a25a4dd7ac839ddeadfd3454ecf48
+    restart: on-failure
+    environment:
+      DB_HOST: t3code-gamevault_db_1
+      DB_USERNAME: gamevault
+      DB_PASSWORD: gamevault
+    volumes:
+      - ${UMBREL_ROOT}/data/storage/downloads/games:/files
+      - ${APP_DATA_DIR}/data/config:/config
+      - ${APP_DATA_DIR}/data/media:/media
+      - ${APP_DATA_DIR}/data/savefiles:/savefiles
+      - ${APP_DATA_DIR}/data/logs:/logs
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:18.1-alpine@sha256:aa6eb304ddb6dd26df23d05db4e5cb05af8951cda3e0dc57731b771e0ef4ab29
+    restart: on-failure
+    environment:
+      POSTGRES_USER: gamevault
+      POSTGRES_PASSWORD: gamevault
+      POSTGRES_DB: gamevault
+    volumes:
+      - ${APP_DATA_DIR}/data/db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gamevault"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

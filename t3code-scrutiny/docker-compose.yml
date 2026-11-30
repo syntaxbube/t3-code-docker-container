@@ -1,0 +1,15 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-scrutiny_web_1
+      APP_PORT: 8080
+  web:
+    image: ghcr.io/analogj/scrutiny:v0.10.0-omnibus@sha256:90062edac57a2bd891d641344184f5f730f19394b1124f6fc53904a3d8cb21c2
+    restart: on-failure
+    # Required to read S.M.A.R.T. data from every drive.
+    privileged: true
+    volumes:
+      - /run/udev:/run/udev:ro
+      - ${APP_DATA_DIR}/data/config:/opt/scrutiny/config
+      - ${APP_DATA_DIR}/data/influxdb:/opt/scrutiny/influxdb

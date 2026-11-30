@@ -1,0 +1,16 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-grist_web_1
+      APP_PORT: 8484
+  web:
+    image: gristlabs/grist:1.7.23@sha256:5a64d8ab13357582e7846a0fb12b18b23f3273416a62b524d73f174b4353d827
+    restart: on-failure
+    environment:
+      GRIST_SESSION_SECRET: ${APP_SEED}
+      GRIST_DEFAULT_EMAIL: umbrel@example.com
+      GRIST_IN_SERVICE: "true"
+      GRIST_TELEMETRY_LEVEL: "off"
+    volumes:
+      - ${APP_DATA_DIR}/data:/persist

@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: t3code-scrutiny
+category: files
+name: Scrutiny
+version: "0.10.0-umbrel.1"
+tagline: Watch your drives' health and get warned before they fail
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/scrutiny.svg
+description: >-
+  Scrutiny reads the S.M.A.R.T. data of every drive in your Umbrel, keeps a
+  history, and flags drives that are likely to fail using real-world failure
+  rates. Notifications can be sent to many services, including ntfy.
+
+
+  Scrutiny needs privileged access to read drive data. Drives are scanned on
+  start and then once a day.
+releaseNotes: >-
+  Initial release.
+developer: "AnalogJ (upstream); packaged by syntaxbube"
+website: https://github.com/AnalogJ/scrutiny
+dependencies: []
+repo: https://github.com/AnalogJ/scrutiny
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8848
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

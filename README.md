@@ -22,10 +22,33 @@
 
 ## Apps
 
-| App | What it does |
-| --- | --- |
-| [**T3 Code**](#t3-code) | Codex and Claude Code in the browser, with optional T3 Connect remote access. |
-| [**Minecraft Server Manager**](#minecraft-server-manager) | Host Minecraft Java servers from a web panel, with plugin and mod installs. |
+| App | What it does | Port |
+| --- | --- | --- |
+| [**T3 Code**](#t3-code) | Codex and Claude Code in the browser, with optional T3 Connect remote access. | 3774 |
+| [**Minecraft Server Manager**](#minecraft-server-manager) | Host Minecraft Java servers from a web panel, with plugin and mod installs. | 25564 |
+| **PufferPanel** | Game server panel for Minecraft, Valheim, Terraria, Rust and more. ⚠️ Docker socket | 8841 |
+| **Valheim Server** | Dedicated Valheim server with automatic updates and backups. AMD64 only. | 8842 |
+| **GameVault** | Library and launcher for your own DRM-free PC games. | 8843 |
+| **SillyTavern** | Chat and roleplay front end for AI models, including Umbrel's Ollama. | 8844 |
+| **Dozzle** | Live logs for every container. ⚠️ Docker socket, read-only | 8845 |
+| **Beszel** | Lightweight server and container monitoring with alerts. | 8846 |
+| **Dashdot** | Live dashboard for CPU, memory, storage and network. ⚠️ Privileged | 8847 |
+| **Scrutiny** | Drive health (S.M.A.R.T.) monitoring with failure warnings. ⚠️ Privileged | 8848 |
+| **Gatus** | Status page and uptime checks, configured in a file. | 8849 |
+| **Homepage** | Customizable start page with widgets for many services. | 8850 |
+| **Kavita** | Reader for manga, comics and ebooks. | 8851 |
+| **Grist** | Spreadsheet and database in one. | 8852 |
+| **Glance** | Dashboard for feeds, news, weather and markets. | 8853 |
+| **Jellystat** | Watch statistics for Jellyfin. | 8854 |
+| **linkding** | Minimal bookmark manager. | 8856 |
+| **PairDrop** | Share files between devices in the browser. | 8857 |
+| **Joplin Server** | Sync server for Joplin notes. | 8858 |
+| **Unmanic** | Background optimization of your media library. | 8859 |
+| **Healthchecks** | Alerts when cron jobs and backups stop running. | 8861 |
+| **Gotify** | Self-hosted push notifications. | 8863 |
+| **Paperclip** | Run AI agents as a team. Uses its own Postgres container, so it works on Raspberry Pi 5, where the official app's embedded database crashes. Needs umbrelOS 2.0. | 8864 |
+
+Each app's description on Umbrel explains its first sign-in and setup. Apps marked ⚠️ need more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel; privileged apps can read hardware and drives. PufferPanel and Minecraft Server Manager stop their game servers when the app stops. Kavita, Unmanic and GameVault read media from your Umbrel Downloads folder.
 
 ## T3 Code
 

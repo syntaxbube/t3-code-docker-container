@@ -4,3 +4,10 @@ t3code-t3-code/data/home/*
 !t3code-t3-code/data/home/.gitkeep
 t3code-minecraft-server-manager/data/*
 !t3code-minecraft-server-manager/data/.gitkeep
+# App data folders: keep the .gitkeep placeholders and shipped default configs only.
+t3code-*/data/**/*
+!t3code-*/data/**/
+!t3code-*/data/**/.gitkeep
+!t3code-pufferpanel/data/config/config.json
+!t3code-gatus/data/config/config.yaml
+!t3code-glance/data/config/glance.yml

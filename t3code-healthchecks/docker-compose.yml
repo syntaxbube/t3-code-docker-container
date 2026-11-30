@@ -1,0 +1,21 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-healthchecks_web_1
+      APP_PORT: 8000
+      PROXY_AUTH_WHITELIST: "/ping/*,/api/*"
+  web:
+    image: lscr.io/linuxserver/healthchecks:5.0.3@sha256:80c931ae7db60061a55c0071bd0cd279f9dabae1c0c420b8d495d3e30489f2f6
+    restart: on-failure
+    environment:
+      PUID: 1000
+      PGID: 1000
+      SITE_ROOT: http://${DEVICE_DOMAIN_NAME}:8861
+      SITE_NAME: Healthchecks
+      ALLOWED_HOSTS: "*"
+      SUPERUSER_EMAIL: umbrel@example.com
+      SUPERUSER_PASSWORD: ${APP_PASSWORD}
+      SECRET_KEY: ${APP_SEED}
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/config

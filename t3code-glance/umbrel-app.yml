@@ -1,0 +1,28 @@
+manifestVersion: 1
+id: t3code-glance
+category: files
+name: Glance
+version: "0.8.8-umbrel.1"
+tagline: A clean dashboard for your feeds, news and services
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/glance.svg
+description: >-
+  Glance puts RSS feeds, Reddit, Hacker News, YouTube channels, weather,
+  markets, calendars and service status on one fast, good-looking page.
+
+
+  The app starts with a sample page. Customize it in glance.yml in this app's
+  data folder; see the Glance documentation for every widget.
+releaseNotes: >-
+  Initial release.
+developer: "glanceapp (upstream); packaged by syntaxbube"
+website: https://github.com/glanceapp/glance
+dependencies: []
+repo: https://github.com/glanceapp/glance
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8853
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container
