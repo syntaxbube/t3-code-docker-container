@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: ai
 name: Paperclip
-version: "2026.1117.0-umbrel.1"
+version: "2026.1117.0-umbrel.2"
 tagline: A team of AI agents, with a database that runs on Raspberry Pi 5
 icon: https://raw.githubusercontent.com/paperclipai/paperclip/v2026.1117.0/ui/public/android-chrome-512x512.png
 requiresHttps: true
@@ -37,8 +37,8 @@ description: >-
 
   Requires umbrelOS 2.0 or later, because Paperclip's setup needs HTTPS.
 releaseNotes: >-
-  Initial release, packaging Paperclip 2026.1117.0 with a separate PostgreSQL
-  18 database.
+  Fixes the "Invalid origin" error when creating an account or signing in
+  after opening Umbrel by IP address instead of umbrel.local.
 developer: "Paperclip Labs, Inc. (upstream); packaged by syntaxbube"
 website: https://paperclip.ing/
 dependencies: []
