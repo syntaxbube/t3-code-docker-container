@@ -1,0 +1,30 @@
+manifestVersion: 1
+id: t3code-homepage
+category: files
+name: Homepage
+version: "2.8.0-umbrel.1"
+tagline: A fast, customizable start page for your services
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/png/homepage.png
+description: >-
+  Homepage is a fast start page with bookmarks, a search bar and widgets for
+  more than 100 services, such as Jellyfin, Immich, Home Assistant and the arr
+  apps.
+
+
+  Configure it with the YAML files in this app's data folder (services.yaml,
+  widgets.yaml, bookmarks.yaml and settings.yaml). Homepage reloads them
+  automatically. See gethomepage.dev for examples.
+releaseNotes: >-
+  Initial release.
+developer: "gethomepage (upstream); packaged by syntaxbube"
+website: https://gethomepage.dev
+dependencies: []
+repo: https://github.com/gethomepage/homepage
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8850
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

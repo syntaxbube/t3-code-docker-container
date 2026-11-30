@@ -1,6 +1,6 @@
 manifestVersion: 1
 id: t3code-minecraft-server-manager
-category: gaming
+category: media
 name: Minecraft Server Manager
 version: "0.15.0-umbrel.1"
 tagline: Host and manage Minecraft servers with plugins, mods and backups

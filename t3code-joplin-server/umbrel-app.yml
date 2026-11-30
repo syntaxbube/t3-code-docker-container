@@ -1,0 +1,35 @@
+manifestVersion: 1
+id: t3code-joplin-server
+category: files
+name: Joplin Server
+version: "3.7.6-umbrel.1"
+tagline: Sync your Joplin notes across all your devices
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/joplin.svg
+description: >-
+  Joplin Server syncs notes, notebooks and attachments between the Joplin apps on
+  your computers and phones, and lets you share notes and publish them as web
+  pages.
+
+
+  Sign in with admin@localhost and the password admin, then change the email
+  and password right away under Your profile. In each Joplin app, choose Joplin
+  Server as the sync target and enter http://umbrel.local:8858 with your
+  account.
+
+
+  The sync API is reachable without Umbrel's login so the Joplin apps can
+  connect; Joplin's own accounts protect it.
+releaseNotes: >-
+  Initial release.
+developer: "Laurent Cozic (upstream); packaged by syntaxbube"
+website: https://joplinapp.org
+dependencies: []
+repo: https://github.com/laurent22/joplin
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8858
+gallery: []
+path: ""
+defaultUsername: "admin@localhost"
+defaultPassword: "admin"
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

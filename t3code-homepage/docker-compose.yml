@@ -1,0 +1,16 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-homepage_web_1
+      APP_PORT: 3000
+  web:
+    image: ghcr.io/gethomepage/homepage:v2.8.0@sha256:019d8f063a7299e7c1c51ee4a70b692291809af3244894fbec2c2ac7d1f71b18
+    restart: on-failure
+    environment:
+      PUID: 1000
+      PGID: 1000
+      # Umbrel's app proxy controls access, so any host name is accepted.
+      HOMEPAGE_ALLOWED_HOSTS: "*"
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/app/config

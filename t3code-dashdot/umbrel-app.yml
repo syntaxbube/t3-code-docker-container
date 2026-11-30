@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: t3code-dashdot
+category: networking
+name: Dashdot
+version: "6.3.4-umbrel.1"
+tagline: A sleek live dashboard for your Umbrel's hardware
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/png/dashdot.png
+description: >-
+  Dashdot shows your Umbrel's operating system, CPU, memory, storage and network
+  on one modern live dashboard. It is a good fit for a wall display or a quick
+  health check.
+
+
+  Dashdot needs privileged access and a read-only view of the host file system to
+  read hardware information. It does not change anything on your Umbrel.
+releaseNotes: >-
+  Initial release.
+developer: "MauriceNino (upstream); packaged by syntaxbube"
+website: https://getdashdot.com
+dependencies: []
+repo: https://github.com/MauriceNino/dashdot
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8847
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

@@ -1,0 +1,36 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-joplin-server_web_1
+      APP_PORT: 22300
+      PROXY_AUTH_WHITELIST: "/api/*,/shares/*"
+  web:
+    image: joplin/server:3.7.6@sha256:1cd9097ec3f788ba9813b7907dd8d525c834b93c725da1add189bfd08f746cf0
+    restart: on-failure
+    environment:
+      APP_PORT: 22300
+      APP_BASE_URL: http://${DEVICE_DOMAIN_NAME}:8858
+      DB_CLIENT: pg
+      POSTGRES_HOST: t3code-joplin-server_db_1
+      POSTGRES_PORT: 5432
+      POSTGRES_DATABASE: joplin
+      POSTGRES_USER: joplin
+      POSTGRES_PASSWORD: joplin
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16.11-alpine@sha256:4327b9fd295502f326f44153a1045a7170ddbfffed1c3829798328556cfd09e2
+    restart: on-failure
+    environment:
+      POSTGRES_USER: joplin
+      POSTGRES_PASSWORD: joplin
+      POSTGRES_DB: joplin
+    volumes:
+      - ${APP_DATA_DIR}/data/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U joplin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

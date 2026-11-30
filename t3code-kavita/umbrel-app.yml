@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: t3code-kavita
+category: media
+name: Kavita
+version: "0.9.1-umbrel.1"
+tagline: A fast reader for manga, comics and ebooks
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/kavita.svg
+description: >-
+  Kavita organizes your manga, comics, webtoons and ebooks and lets you read them
+  in a fast browser reader. It tracks reading progress, supports collections and
+  reading lists, and serves an OPDS feed for reading apps.
+
+
+  Open the app and create the admin account. Add libraries from the downloads
+  folder, which is your Downloads folder in the Umbrel Files app.
+releaseNotes: >-
+  Initial release.
+developer: "Kareadita (upstream); packaged by syntaxbube"
+website: https://www.kavitareader.com
+dependencies: []
+repo: https://github.com/Kareadita/Kavita
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8851
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

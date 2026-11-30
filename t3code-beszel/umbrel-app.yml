@@ -1,0 +1,43 @@
+manifestVersion: 1
+id: t3code-beszel
+category: networking
+name: Beszel
+version: "0.21.2-umbrel.1"
+tagline: Lightweight server monitoring with history and alerts
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/beszel.svg
+description: >-
+  Beszel tracks CPU, memory, disk, network and temperature for your Umbrel and
+  other machines, with per-container stats, history charts and alerts.
+
+
+  Setup:
+  1. Open Beszel and create the admin account.
+  2. Select Add System, copy the public key, and paste it into the KEY
+     setting for this app on Umbrel. Restart the app.
+  3. Back in Beszel, add a system named Umbrel with the host
+     /beszel_socket/beszel.sock.
+
+
+  The bundled agent uses the host network to read network stats and reads the
+  Docker socket in read-only mode for container stats. Other machines can be
+  added with their own Beszel agent.
+releaseNotes: >-
+  Initial release.
+developer: "henrygd (upstream); packaged by syntaxbube"
+website: https://beszel.dev
+dependencies: []
+repo: https://github.com/henrygd/beszel
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8846
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+environment:
+  - name: KEY
+    services:
+      - agent
+    note: >-
+      Beszel agent key: the public key of this Beszel hub. Copy it from Add System in Beszel, then restart the app so the agent can report this Umbrel.
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

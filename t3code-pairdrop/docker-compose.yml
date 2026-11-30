@@ -1,0 +1,12 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-pairdrop_web_1
+      APP_PORT: 3000
+  web:
+    image: lscr.io/linuxserver/pairdrop:1.11.3@sha256:602f129d47ce5e823d29eff77357e2154889a1a8230c936cb3ef90f25d9887aa
+    restart: on-failure
+    environment:
+      PUID: 1000
+      PGID: 1000

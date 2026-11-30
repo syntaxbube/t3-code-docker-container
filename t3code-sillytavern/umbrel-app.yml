@@ -1,0 +1,34 @@
+manifestVersion: 1
+id: t3code-sillytavern
+category: ai
+name: SillyTavern
+version: "1.19.1-umbrel.1"
+tagline: Chat and roleplay with AI characters using local or cloud models
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/png/sillytavern.png
+description: >-
+  SillyTavern is a power-user interface for chatting with AI characters. Create
+  characters and group chats, write lorebooks, and tune every generation
+  setting. Connect it to cloud providers such as OpenAI, Anthropic and
+  OpenRouter, or to models running on your Umbrel.
+
+
+  To use the Ollama app on this Umbrel, open API Connections, choose Text
+  Completion with the Ollama API type, and enter http://ollama_ollama_1:11434.
+
+
+  Umbrel's login protects the app. Characters, chats and settings are stored
+  in this app's data and survive updates.
+releaseNotes: >-
+  Initial release.
+developer: "SillyTavern (upstream); packaged by syntaxbube"
+website: https://sillytavern.app
+dependencies: []
+repo: https://github.com/SillyTavern/SillyTavern
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8844
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

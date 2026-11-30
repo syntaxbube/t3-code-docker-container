@@ -1,0 +1,24 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-beszel_hub_1
+      APP_PORT: 8090
+  hub:
+    image: henrygd/beszel:0.21.2@sha256:b0be90bd4aee2993fde763032a5098ce4386fba43cfe5031ec017b8d9e8c97a2
+    restart: on-failure
+    volumes:
+      - ${APP_DATA_DIR}/data/hub:/beszel_data
+      - ${APP_DATA_DIR}/data/socket:/beszel_socket
+  agent:
+    image: henrygd/beszel-agent:0.21.2@sha256:343254226ae57a5cc6f8c23c755b1464730aba2abc7043116a2e222711ec6e1a
+    # Without a key the agent exits; it starts once the key is set in the app settings.
+    restart: on-failure
+    network_mode: host
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      # KEY comes from this app's settings on Umbrel.
+    volumes:
+      - ${APP_DATA_DIR}/data/agent:/var/lib/beszel-agent
+      - ${APP_DATA_DIR}/data/socket:/beszel_socket
+      - /var/run/docker.sock:/var/run/docker.sock:ro

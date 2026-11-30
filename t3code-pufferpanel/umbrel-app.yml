@@ -1,0 +1,39 @@
+manifestVersion: 1
+id: t3code-pufferpanel
+category: media
+name: PufferPanel
+version: "3.0.9-umbrel.1"
+tagline: Host Minecraft, Valheim, Terraria and other game servers from one panel
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/pufferpanel.svg
+description: >-
+  PufferPanel is a web panel for running game servers. Pick a template for
+  Minecraft, Valheim, Terraria, Rust, Factorio and many more, then manage
+  each server's console, files, settings and users from your browser.
+
+
+  Sign in with the email and password shown in this app's details on Umbrel.
+  The admin account is created automatically on first start, and public
+  registration is turned off.
+
+
+  Each game server runs in its own container next to the panel, so the panel
+  needs access to the Docker daemon. That access is equivalent to root on your
+  Umbrel; only give panel accounts to people you trust. Game ports are
+  published on your Umbrel by each server; forward them on your router to let
+  friends join from the internet. Stopping the app stops its game servers.
+  Delete servers in the panel before uninstalling this app.
+releaseNotes: >-
+  Initial release.
+developer: "PufferPanel (upstream); packaged by syntaxbube"
+website: https://pufferpanel.com
+dependencies: []
+repo: https://github.com/pufferpanel/pufferpanel
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8841
+gallery: []
+path: ""
+defaultUsername: "umbrel@example.com"
+defaultPassword: "$APP_PASSWORD"
+deterministicPassword: true
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

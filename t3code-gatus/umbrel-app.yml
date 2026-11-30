@@ -1,0 +1,30 @@
+manifestVersion: 1
+id: t3code-gatus
+category: networking
+name: Gatus
+version: "5.38.0-umbrel.1"
+tagline: Status page and uptime checks for your services
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/png/gatus.png
+description: >-
+  Gatus checks websites, APIs, DNS and TCP services on a schedule and shows
+  the results on a clean status page with uptime history and response times. It
+  can alert you through ntfy, Discord, Telegram, email and more.
+
+
+  Checks are defined in config.yaml in this app's data folder. The app starts
+  with two examples: your Umbrel dashboard and an internet DNS check. Edit the
+  file and restart the app to add your own.
+releaseNotes: >-
+  Initial release.
+developer: "TwiN (upstream); packaged by syntaxbube"
+website: https://gatus.io
+dependencies: []
+repo: https://github.com/TwiN/gatus
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8849
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

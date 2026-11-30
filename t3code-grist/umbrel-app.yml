@@ -1,0 +1,29 @@
+manifestVersion: 1
+id: t3code-grist
+category: files
+name: Grist
+version: "1.7.23-umbrel.1"
+tagline: Spreadsheets with the power of a database
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/grist.svg
+description: >-
+  Grist combines the flexibility of a spreadsheet with the structure of a
+  database. Build linked tables, forms, dashboards and custom views, write
+  formulas in Python, and import from Excel, CSV and Google Sheets.
+
+
+  Umbrel's login protects the app, and your work is saved under the
+  umbrel@example.com account.
+releaseNotes: >-
+  Initial release.
+developer: "Grist Labs (upstream); packaged by syntaxbube"
+website: https://www.getgrist.com
+dependencies: []
+repo: https://github.com/gristlabs/grist-core
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8852
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

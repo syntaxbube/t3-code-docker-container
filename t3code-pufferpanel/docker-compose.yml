@@ -1,0 +1,62 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-pufferpanel_panel_1
+      APP_PORT: 8080
+  panel:
+    image: pufferpanel/pufferpanel:3.0.9@sha256:3af92ddbc8281581d121bb74042c4182421e3440725403da2cfb158fd24c0b53
+    restart: on-failure
+    stop_grace_period: 30s
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD}
+      PUFFER_PANEL_REGISTRATIONENABLED: "false"
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/etc/pufferpanel
+      # Server files live here; the panel finds this mount's host path to share it with game containers.
+      - ${APP_DATA_DIR}/data/lib:/var/lib/pufferpanel
+      - /var/run/docker.sock:/var/run/docker.sock
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /pufferpanel/bin/pufferpanel db upgrade
+        code=$$?
+        [ $$code -eq 0 ] || [ $$code -eq 9 ] || exit $$code
+        # Create the Umbrel admin account on first start; this fails harmlessly once it exists.
+        /pufferpanel/bin/pufferpanel user add --name umbrel --email umbrel@example.com \
+          --password "$$APP_PASSWORD" --admin >/dev/null 2>&1 || true
+        exec /pufferpanel/bin/pufferpanel run
+  # Game servers are sibling containers the panel creates, so stopping the app does not stop
+  # them. This service stops this app's server containers when Umbrel stops the app. It
+  # depends on the panel, so Compose stops it first and the panel records clean stops.
+  shutdown:
+    image: docker:29.10.1-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
+    restart: on-failure
+    depends_on:
+      - panel
+    stop_grace_period: 2m
+    environment:
+      DATA_DIR_HOST: ${APP_DATA_DIR}/data/lib
+      SERVER_LABEL: pufferpanel.server
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        stop_servers() {
+          ids=""
+          for id in $$(docker ps -q --filter label=$$SERVER_LABEL); do
+            srcs=$$(docker inspect --format '{{range .Mounts}}{{.Source}} {{end}}' "$$id")
+            for src in $$srcs; do
+              case "$$src" in "$$DATA_DIR_HOST"/*) ids="$$ids $$id"; break ;; esac
+            done
+          done
+          if [ -n "$$ids" ]; then
+            echo "Stopping game servers:$$ids"
+            docker stop --time 90 $$ids >/dev/null
+          fi
+          exit 0
+        }
+        trap stop_servers TERM INT
+        echo "Waiting to stop game servers when the app stops."
+        while :; do sleep 3600 & wait $$!; done

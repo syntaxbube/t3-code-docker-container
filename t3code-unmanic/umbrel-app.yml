@@ -1,0 +1,30 @@
+manifestVersion: 1
+id: t3code-unmanic
+category: media
+name: Unmanic
+version: "0.4.1-umbrel.1"
+tagline: Automatically optimize your media library
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/png/unmanic.png
+description: >-
+  Unmanic watches your media library and converts files in the background using
+  plugins. Typical uses are converting video to HEVC to save space, removing
+  unwanted audio and subtitle tracks, and normalizing audio.
+
+
+  Your Downloads folder from the Umbrel Files app is available as /library.
+  Add it as a library in Unmanic, choose plugins, and start workers. Converting
+  video uses a lot of CPU, so start with one worker.
+releaseNotes: >-
+  Initial release.
+developer: "Josh Sunnex (upstream); packaged by syntaxbube"
+website: https://docs.unmanic.app
+dependencies: []
+repo: https://github.com/Unmanic/unmanic
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8859
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container
