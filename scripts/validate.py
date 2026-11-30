@@ -6,7 +6,7 @@ import yaml
 root = Path(__file__).resolve().parents[1]
 store = yaml.safe_load((root / 'umbrel-app-store.yml').read_text())
 app_dirs = sorted(p.parent for p in root.glob('*/umbrel-app.yml'))
-assert len(app_dirs) == 24, [p.name for p in app_dirs]
+assert len(app_dirs) == 25, [p.name for p in app_dirs]
 
 # Host access beyond the app's own data folder is opt-in per app, so a new grant is a visible change.
 DOCKER_SOCKET = '/var/run/docker.sock:/var/run/docker.sock'
@@ -23,6 +23,8 @@ EXTRA_ACCESS = {
     't3code-gamevault': {'server': {'volumes': [DOWNLOADS + '/games:/files']}},
     't3code-kavita': {'web': {'volumes': [DOWNLOADS + ':/downloads']}},
     't3code-unmanic': {'web': {'volumes': [DOWNLOADS + ':/library']}},
+    # The edge proxy and the pairing helper share the server's namespace to reach it on loopback.
+    't3code-dusk-bot': {'edge': {'network_mode': 'service:server'}, 'pairing': {'network_mode': 'service:server'}},
 }
 CATEGORIES = {'files', 'bitcoin', 'networking', 'developer', 'media', 'social', 'ai', 'automation', 'finance', 'crypto'}
 

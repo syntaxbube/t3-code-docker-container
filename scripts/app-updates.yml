@@ -16,7 +16,9 @@
 images:
   henrygd/beszel: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   henrygd/beszel-agent: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  caddy: {tags: '(?P<version>\d+\.\d+\.\d+)-alpine', same_major: true}
   mauricenino/dashdot: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  ghcr.io/duskbotai/duskbot: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
   amir20/dozzle: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
   phalcode/gamevault-backend: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   twinproduction/gatus: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
@@ -46,6 +48,7 @@ apps:
   t3code-beszel: {primary: hub}
   t3code-dashdot: {primary: web}
   t3code-dozzle: {primary: web}
+  t3code-dusk-bot: {primary: server}
   t3code-gamevault: {primary: server}
   t3code-gatus: {primary: web}
   t3code-glance: {primary: web}
