@@ -1,0 +1,45 @@
+manifestVersion: 1
+id: t3code-dusk-bot
+category: ai
+name: Dusk Bot
+version: "0.2.38-umbrel.1"
+tagline: A team of AI bots with their own memory, browser and routines
+icon: https://raw.githubusercontent.com/DuskBotAI/duskbot/v0.2.38/public/app-icon-512.png
+description: >-
+  Dusk Bot runs a team of AI bots on your Umbrel. Each bot is a chat with its
+  own memory, its own browser and scheduled routines, and works on the AI plan
+  you already pay for (ChatGPT, Claude, Grok, GitHub Copilot and others), an
+  API key or OpenRouter. On your Umbrel, bots keep working when your computer
+  is off.
+
+
+  To sign in, open the app: it asks for a pairing code. Find it in Settings >
+  Troubleshoot > App logs for Dusk Bot, after "Dusk Bot has no paired device
+  yet". A code works for 5 minutes, and a new one appears in the log before it
+  expires, until the first device is paired. Pair more devices under Settings
+  in Dusk Bot. Then connect your AI: picking a plan opens its own sign-in
+  page.
+
+
+  Bots browse the web with a real Chrome, so give the app at least 2 GB of free
+  memory.
+
+
+  Dusk Bot is source-available under the PolyForm Noncommercial license: free
+  for personal use; work for a business needs a paid license from dusk bot.
+  If you sign in to a dusk bot account, anonymous usage counts are on by
+  default; turn them off under Settings > Privacy.
+releaseNotes: >-
+  Initial release.
+developer: "dusk bot (upstream); packaged by syntaxbube"
+website: https://dusk.bot
+dependencies: []
+repo: https://github.com/DuskBotAI/duskbot
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8866
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

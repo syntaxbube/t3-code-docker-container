@@ -1,0 +1,117 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      # The edge runs in the server's network namespace, so the app is reached through it.
+      APP_HOST: t3code-dusk-bot_server_1
+      APP_PORT: 8080
+      # Umbrel's login stays in front of the app. Webhooks carry their own per-hook secrets and
+      # are called by other services, so they skip it.
+      PROXY_AUTH_WHITELIST: "/hooks/*"
+  server:
+    image: ghcr.io/duskbotai/duskbot:v0.2.38@sha256:73477273870e4478732851cc78e4052af9f5f1e5b840dceb65eeeef4ff7853c4
+    user: "1000:1000"
+    restart: on-failure
+    stop_grace_period: 30s
+    # The bots' browsers leave exited processes for an init to collect, and Chrome needs
+    # shared memory (upstream deploy/docker-compose.yml).
+    init: true
+    shm_size: 512m
+    environment:
+      HOME: /data
+      DUSK_PORT: "8799"
+      DUSK_WEBHOOK_PORT: "8800"
+      DUSK_PUBLIC_URL: http://${DEVICE_DOMAIN_NAME}:8866
+      DUSK_WEBHOOK_PUBLIC_URL: http://${DEVICE_DOMAIN_NAME}:8866
+      DUSK_ENVIRONMENT_LABEL: Umbrel
+    volumes:
+      - ${APP_DATA_DIR}/data/dusk:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q duskbot"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+  # The server only listens on 127.0.0.1 inside its container: loopback is how it recognizes
+  # its owner's own commands. Upstream puts Caddy in the same network namespace to receive
+  # outside requests; this does the same over plain HTTP for Umbrel's app proxy. Caddy keeps
+  # the real Host and adds X-Forwarded-For, so the server treats every request through it as
+  # remote: a browser must pair. The admin API is off, so nothing in the namespace can
+  # reconfigure it.
+  edge:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    network_mode: "service:server"
+    restart: on-failure
+    depends_on:
+      server:
+        condition: service_healthy
+    environment:
+      XDG_DATA_HOME: /tmp/caddy
+      XDG_CONFIG_HOME: /tmp/caddy
+      CADDYFILE: |
+        {
+          admin off
+          auto_https off
+        }
+        :8080 {
+          encode zstd gzip
+          handle /hooks/* {
+            reverse_proxy 127.0.0.1:8800
+          }
+          handle {
+            reverse_proxy 127.0.0.1:8799 {
+              flush_interval -1
+            }
+          }
+        }
+    command:
+      - sh
+      - -c
+      - printf '%s' "$$CADDYFILE" > /tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+  # A browser signs in with a pairing code, which upstream prints with `duskbot pair` in a
+  # shell. Until the first device is paired, this asks the server for a code the same way
+  # (over loopback, as the owner) and prints it to the app's log, with a new one before each
+  # expires. Once a device is paired it prints nothing more, unless every device is removed.
+  pairing:
+    image: ghcr.io/duskbotai/duskbot:v0.2.38@sha256:73477273870e4478732851cc78e4052af9f5f1e5b840dceb65eeeef4ff7853c4
+    network_mode: "service:server"
+    user: "1000:1000"
+    restart: on-failure
+    init: true
+    depends_on:
+      server:
+        condition: service_healthy
+    command:
+      - node
+      - --input-type=module
+      - -e
+      - |
+        const api = (path, init = {}) => fetch("http://127.0.0.1:8799" + path, {
+          ...init, headers: { "content-type": "application/json", "x-dusk-cli": "1" }, signal: AbortSignal.timeout(10000),
+        }).then(async (res) => ({ status: res.status, body: await res.json().catch(() => ({})) }));
+        const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        let announced = false;
+        let expiresAt = 0;
+        for (;;) {
+          try {
+            const { body } = await api("/api/auth/sessions");
+            const paired = (body.sessions ?? []).some((session) => session.scopes?.includes("admin"));
+            if (paired) {
+              if (!announced) console.log("A device is paired with Dusk Bot. Pair more under Settings in the app.");
+              announced = true;
+              expiresAt = 0;
+            } else if (Date.now() > expiresAt - 20000) {
+              announced = false;
+              const { status, body: pairing } = await api("/api/auth/pairing", {
+                method: "POST", body: JSON.stringify({ label: "Umbrel browser", scopes: ["admin", "client"] }),
+              });
+              if (status !== 200) throw new Error(`the server refused a pairing code (${status}): ${pairing.error ?? ""}`);
+              expiresAt = pairing.expiresAt;
+              const minutes = Math.round((expiresAt - Date.now()) / 60000);
+              console.log(`\nDusk Bot has no paired device yet. Open Dusk Bot from your Umbrel and enter this pairing code:\n\n    ${pairing.code}\n\nIt works for ${minutes} minutes; a new one follows here before it expires.\n`);
+            }
+          } catch (error) {
+            console.log(`Pairing helper: ${error.message}`);
+          }
+          await sleep(10000);
+        }
