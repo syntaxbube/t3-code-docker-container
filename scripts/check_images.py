@@ -1,0 +1,281 @@
+"""Check an app's pinned images before they reach the store.
+
+  check_images.py APP [APP ...] [--boot] [--report FILE]
+  check_images.py --changed BASE_REF [--boot] [--report FILE]
+
+For each image:
+  1. Architectures: the pinned digest includes linux/amd64 and linux/arm64 (unless amd64_only).
+  2. 16 KB pages: no ARM64 executable or library has a LOAD segment that can't be mapped with
+     16 KB pages (the Raspberry Pi 5 kernel default). Layers are streamed from the registry;
+     nothing is pulled or extracted.
+With --boot, the app is started with Docker Compose the way Umbrel would start it, and the
+service behind Umbrel's app proxy must answer HTTP.
+"""
+import argparse
+import fnmatch
+import gzip
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import registry  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = Path(__file__).resolve().parent / 'app-updates.yml'
+PAGE = 16384
+EM_AARCH64 = 183
+
+
+def misaligned_segment(header):
+    """Describe the first LOAD segment that can't be mapped with 16 KB pages, or None.
+
+    `header` is the start of a 64-bit little-endian AArch64 ELF file up to the end of its
+    program headers. Returns None for anything that is not such a file.
+    """
+    if len(header) < 64 or header[:4] != b'\x7fELF' or header[4] != 2 or header[5] != 1:
+        return None
+    if struct.unpack_from('<H', header, 18)[0] != EM_AARCH64:
+        return None
+    phoff = struct.unpack_from('<Q', header, 32)[0]
+    phentsize, phnum = struct.unpack_from('<HH', header, 54)
+    for i in range(phnum):
+        start = phoff + i * phentsize
+        if start + 24 > len(header):
+            return None
+        p_type, _, p_offset, p_vaddr = struct.unpack_from('<IIQQ', header, start)
+        if p_type == 1 and (p_offset - p_vaddr) % PAGE:
+            return f'LOAD offset {p_offset:#x} vaddr {p_vaddr:#x}'
+    return None
+
+
+def _layer_stream(response, media_type):
+    if 'zstd' in media_type:
+        import zstandard  # only needed for zstd layers
+        return zstandard.ZstdDecompressor().stream_reader(response)
+    if 'gzip' in media_type or media_type.endswith('.tar.gz'):
+        return gzip.GzipFile(fileobj=response)
+    return response
+
+
+def scan_layers(layers, ignore=()):
+    """Apply layers in order (honouring whiteouts) and return {path: problem} for the final image.
+
+    `layers` yields readable tar streams, lowest layer first.
+    """
+    bad = {}
+    for stream in layers:
+        # Whiteouts only hide entries from lower layers, wherever they appear in this layer's
+        # archive (OCI image spec), so this layer's own results are kept apart until the end.
+        current, replaced, hidden, opaque = {}, set(), set(), set()
+        with tarfile.open(fileobj=stream, mode='r|') as tar:
+            for member in tar:
+                path = member.name.removeprefix('./').lstrip('/')
+                directory, _, name = path.rpartition('/')
+                if name == '.wh..wh..opq':  # opaque directory: lower-layer children are hidden
+                    opaque.add(directory + '/')
+                    continue
+                if name.startswith('.wh.'):
+                    hidden.add((directory + '/' if directory else '') + name[4:])
+                    continue
+                replaced.add(path)
+                current.pop(path, None)
+                if member.islnk():  # a hard link is the same file under another name
+                    target = member.linkname.removeprefix('./').lstrip('/')
+                    problem = current.get(target, bad.get(target))
+                    if problem and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore):
+                        current[path] = problem
+                    continue
+                if not member.isreg() or member.size < 64:
+                    continue
+                handle = tar.extractfile(member)
+                header = handle.read(64)
+                if header[:4] != b'\x7fELF' or header[4] != 2:
+                    continue
+                # Program headers can sit anywhere; patchelf moves them to the end of the file.
+                phoff = struct.unpack_from('<Q', header, 32)[0]
+                phentsize, phnum = struct.unpack_from('<HH', header, 54)
+                end = min(member.size, phoff + phentsize * phnum)
+                header += handle.read(max(0, end - 64))
+                problem = misaligned_segment(header)
+                if problem and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore):
+                    current[path] = problem
+        bad = {
+            path: problem for path, problem in bad.items()
+            if path not in replaced
+            and not any(path == h or path.startswith(h + '/') for h in hidden)
+            and not any(path.startswith(prefix) for prefix in opaque)
+        }
+        bad.update(current)
+    return bad
+
+
+def scan_image(ref, ignore=()):
+    reg, repo, _, digest = registry.parse_ref(ref)
+    arm = registry.platform_manifest(reg, repo, digest, 'arm64')
+    if arm is None:
+        return None
+
+    def layers():
+        for layer in arm['layers']:
+            with registry.open_blob(reg, repo, layer['digest']) as response:
+                yield _layer_stream(response, layer['mediaType'])
+
+    return scan_layers(layers(), ignore)
+
+
+def check_platforms(ref, amd64_only):
+    reg, repo, _, digest = registry.parse_ref(ref)
+    _, index = registry.manifest(reg, repo, digest)
+    found = registry.platforms(index)
+    need = {'amd64'} if amd64_only else {'amd64', 'arm64'}
+    missing = need - found if found else need - {'amd64'}  # single-arch manifests are assumed AMD64
+    return found or {'single-arch'}, missing
+
+
+def umbrel_env(app, workdir):
+    """Environment umbrelOS provides to an app, plus whatever its exports.sh adds."""
+    app_data = workdir / 'app-data' / app
+    shutil.copytree(ROOT / app, app_data, ignore=shutil.ignore_patterns('.gitkeep'))
+    (workdir / 'umbrel' / 'data' / 'storage' / 'downloads').mkdir(parents=True)
+    for path in [app_data, workdir / 'umbrel']:
+        for sub in [path, *path.rglob('*')]:
+            if sub.is_dir():
+                sub.chmod(0o777)  # Umbrel creates these for its own user; containers use various UIDs
+    env = dict(os.environ, APP_ID=app, APP_DATA_DIR=str(app_data), UMBREL_ROOT=str(workdir / 'umbrel'),
+               APP_PASSWORD='ci-test-password-1234', APP_SEED='0' * 64, DEVICE_HOSTNAME='umbrel',
+               DEVICE_DOMAIN_NAME='umbrel.local', APP_DOMAIN='umbrel.local', APP_HIDDEN_SERVICE='not-enabled.onion')
+    exports = ROOT / app / 'exports.sh'
+    if exports.exists():
+        out = subprocess.run(['bash', '-c', f'set -a; . "{exports}"; env -0'], env=env, check=True,
+                             capture_output=True).stdout
+        env = dict(item.split('=', 1) for item in out.decode().split('\0') if '=' in item)
+    return env
+
+
+def boot(app, timeout=300):
+    """Start the app like Umbrel does and wait for the proxied service to answer HTTP."""
+    manifest = yaml.safe_load((ROOT / app / 'umbrel-app.yml').read_text())
+    compose = yaml.safe_load((ROOT / app / 'docker-compose.yml').read_text())
+    proxy = compose['services'].pop('app_proxy')['environment']
+    for setting in manifest.get('environment', []):  # umbrelOS injects app settings into these services
+        for service in setting['services']:
+            env = compose['services'][service].setdefault('environment', {})
+            value = str(setting.get('default', ''))
+            if isinstance(env, list):
+                env.append(f'{setting["name"]}={value}')
+            else:
+                env.setdefault(setting['name'], value)
+    workdir = Path(tempfile.mkdtemp(prefix=f'{app}-'))
+    env = umbrel_env(app, workdir)
+    compose_file = workdir / 'docker-compose.yml'
+    compose_file.write_text(yaml.safe_dump(compose, sort_keys=False))
+    # --compatibility names containers <project>_<service>_1, as umbrelOS does; apps rely on it.
+    base = ['docker', 'compose', '--compatibility', '-p', app, '-f', str(compose_file)]
+    container = proxy['APP_HOST']
+    def logs():
+        return subprocess.run(base + ['logs', '--tail', '60'], env=env, capture_output=True, text=True).stdout[-6000:]
+
+    try:
+        started = subprocess.run(base + ['up', '-d', '--quiet-pull'], env=env, capture_output=True, text=True)
+        if started.returncode:
+            return False, f'docker compose up failed\n\n{started.stderr[-3000:]}\n{logs()}'
+        deadline, last = time.time() + timeout, 'no answer'
+        while time.time() < deadline:
+            ip = subprocess.run(['docker', 'inspect', '-f', '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}',
+                                 container], capture_output=True, text=True).stdout.split()
+            if ip:
+                url = f'http://{ip[0]}:{proxy["APP_PORT"]}/'
+                try:
+                    with urllib.request.urlopen(url, timeout=10) as response:
+                        return True, f'{url} answered HTTP {response.status}'
+                except urllib.error.HTTPError as error:
+                    if error.code < 500:
+                        return True, f'{url} answered HTTP {error.code}'
+                    last = f'HTTP {error.code}'
+                except (urllib.error.URLError, OSError) as error:
+                    last = str(getattr(error, 'reason', error))
+            time.sleep(5)
+        return False, f'{container}:{proxy["APP_PORT"]} did not answer within {timeout}s ({last})\n\n{logs()}'
+    finally:
+        subprocess.run(base + ['down', '-v', '--timeout', '30'], env=env, capture_output=True)
+
+
+def changed_apps(base_ref):
+    names = subprocess.run(['git', 'diff', '--name-only', f'{base_ref}...HEAD'], cwd=ROOT,
+                           capture_output=True, text=True, check=True).stdout.split()
+    apps = {name.split('/', 1)[0] for name in names if name.startswith('t3code-') and '/' in name}
+    return sorted(app for app in apps if app != 't3code-t3-code' and (ROOT / app / 'docker-compose.yml').exists())
+
+
+def check_app(app, config, do_boot):
+    settings = config['apps'].get(app, {})
+    images = {name: svc['image'] for name, svc in
+              yaml.safe_load((ROOT / app / 'docker-compose.yml').read_text())['services'].items() if 'image' in svc}
+    lines, ok = [f'### {app}', ''], True
+    for service, ref in images.items():
+        short = ref.split('@')[0]
+        found, missing = check_platforms(ref, settings.get('amd64_only'))
+        if missing:
+            ok = False
+            lines.append(f'- ❌ `{service}` `{short}`: missing {", ".join(sorted(missing))} (has {", ".join(sorted(found))})')
+            continue
+        if settings.get('amd64_only'):
+            lines.append(f'- ✅ `{service}` `{short}`: AMD64 (this app is AMD64 only; ARM64 scan skipped)')
+            continue
+        bad = scan_image(ref, settings.get('scan_ignore', ()))
+        if bad:
+            ok = False
+            lines.append(f'- ❌ `{service}` `{short}`: {len(bad)} ARM64 file(s) cannot load with 16 KB pages (Raspberry Pi 5):')
+            lines += [f'  - `{path}`: {problem}' for path, problem in sorted(bad.items())[:15]]
+        else:
+            lines.append(f'- ✅ `{service}` `{short}`: AMD64 + ARM64, every ARM64 binary loads with 16 KB pages')
+    if do_boot:
+        booted, detail = boot(app)
+        ok &= booted
+        if booted:
+            lines.append(f'- ✅ boot: {detail}')
+        else:
+            lines += [f'- ❌ boot: {detail.splitlines()[0]}', '', '<details><summary>Logs</summary>', '', '```',
+                      '\n'.join(detail.splitlines()[2:]), '```', '</details>']
+    return ok, '\n'.join(lines) + '\n'
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('apps', nargs='*')
+    parser.add_argument('--changed', metavar='BASE_REF')
+    parser.add_argument('--boot', action='store_true')
+    parser.add_argument('--report', type=Path)
+    parser.add_argument('--list', action='store_true', help='print the apps that would be checked as JSON')
+    args = parser.parse_args()
+    apps = changed_apps(args.changed) if args.changed else args.apps
+    if args.list:
+        print(json.dumps(apps))
+        return
+    config = yaml.safe_load(CONFIG.read_text())
+    all_ok, report = True, []
+    for app in apps:
+        ok, text = check_app(app, config, args.boot)
+        all_ok &= ok
+        report.append(text)
+        print(text, flush=True)
+    if args.report:
+        args.report.write_text('\n'.join(report))
+    sys.exit(0 if all_ok else 1)
+
+
+if __name__ == '__main__':
+    main()

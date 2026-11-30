@@ -1,0 +1,114 @@
+name: Update apps
+# Daily check for newer stable upstream images of every app except T3 Code (see update-t3.yml).
+# Each app with an update gets its own pull request with the new tags pinned by digest, a bumped
+# package version, and the App images checks run against the new images. Nothing merges itself.
+on:
+  schedule:
+    - cron: '41 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: update-apps
+  cancel-in-progress: false
+jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    outputs:
+      apps: ${{ steps.check.outputs.apps }}
+    env:
+      GHCR_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML
+      - id: check
+        run: |
+          apps=$(python3 scripts/update_apps.py check --json)
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "Apps with updates: $apps" >> "$GITHUB_STEP_SUMMARY"
+  update:
+    needs: detect
+    if: needs.detect.outputs.apps != '[]'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        app: ${{ fromJSON(needs.detect.outputs.apps) }}
+    env:
+      APP: ${{ matrix.app }}
+      GHCR_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: pip install --quiet PyYAML zstandard
+      - name: Pin the new images and bump the package version
+        id: apply
+        run: |
+          python3 scripts/update_apps.py apply "$APP" --summary /tmp/summary.json
+          if [ ! -f /tmp/summary.json ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "title=$(python3 -c 'import json; print(json.load(open("/tmp/summary.json"))["title"])')" >> "$GITHUB_OUTPUT"
+      - if: steps.apply.outputs.changed == 'true'
+        run: python3 scripts/validate.py
+      - name: Check the new images
+        if: steps.apply.outputs.changed == 'true'
+        id: checks
+        continue-on-error: true
+        run: python3 scripts/check_images.py "$APP" --boot --report /tmp/report.md
+      - name: Push the update branch and open or refresh its pull request
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          TITLE: ${{ steps.apply.outputs.title }}
+          CHECKS: ${{ steps.checks.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          BRANCH="update-apps/$APP"
+          # The new image tags identify the update. A pull request carrying the same marker that was
+          # closed without merging means this exact update was declined.
+          MARKER="<!-- update-apps: $(python3 -c 'import json; print(json.load(open("/tmp/summary.json"))["key"])') -->"
+          declined=$(MARKER="$MARKER" gh pr list --head "$BRANCH" --state closed --json body,mergedAt \
+            --jq '[.[] | select(.mergedAt == null and (.body | contains(env.MARKER)))] | length')
+          if [ "$declined" != 0 ]; then
+            echo "Skipping $TITLE: a pull request for it was closed without merging." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "Automated update from the [Update apps workflow]($RUN_URL)."
+            echo
+            python3 -c 'import json; print(json.load(open("/tmp/summary.json"))["body"])'
+            echo "## Checks"
+            echo
+            if [ "$CHECKS" = success ]; then
+              echo "Both architectures, the 16 KB page scan (Raspberry Pi 5) and the boot test passed."
+            else
+              echo "**Some checks failed, so this pull request is a draft.** Review before merging."
+            fi
+            echo
+            cat /tmp/report.md 2>/dev/null || echo "The checks did not produce a report; see the workflow run."
+            echo
+            echo "Pull requests opened by GitHub Actions don't start other workflows. To re-run the checks"
+            echo "here, run the App images workflow for \`$APP\`, or close and reopen this pull request."
+            echo
+            echo "$MARKER"
+          } > /tmp/body.md
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$BRANCH"
+          git add "$APP"
+          git commit -m "$TITLE"
+          git push --force origin "$BRANCH"
+          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$number" ]; then
+            draft=$([ "$CHECKS" = success ] || echo --draft)
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file /tmp/body.md $draft
+          else
+            gh pr edit "$number" --title "$TITLE" --body-file /tmp/body.md
+            if [ "$CHECKS" = success ]; then gh pr ready "$number" || true; else gh pr ready "$number" --undo || true; fi
+          fi
+          echo "$TITLE: checks $CHECKS, branch $BRANCH" >> "$GITHUB_STEP_SUMMARY"

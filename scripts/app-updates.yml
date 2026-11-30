@@ -1,0 +1,70 @@
+# Update and check rules for the apps that use upstream images (T3 Code has its own pipeline).
+#
+# images: one rule per image repository, as written in docker-compose.yml.
+#   tags:        regex that a stable release tag must fully match; its `version` group is
+#                compared numerically and becomes the app version for primary images.
+#                LinuxServer images also publish date-shaped tags such as 5.0.20261020, so
+#                their patch number is capped at three digits.
+#   same_major:  only take releases with the same first version number (databases, sidecars).
+# apps: per app settings.
+#   primary:     service whose version is the app version (manifest `version: <version>-umbrel.N`).
+#   skip:        reason the app is not updated automatically.
+#   amd64_only:  the app's main image has no ARM64 build, so the ARM64 checks are skipped.
+#   scan_ignore: glob patterns (in the image file system) the 16 KB page scan does not report,
+#                for files the package never loads.
+
+images:
+  henrygd/beszel: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  henrygd/beszel-agent: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  mauricenino/dashdot: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  amir20/dozzle: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
+  phalcode/gamevault-backend: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  twinproduction/gatus: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
+  glanceapp/glance: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
+  gotify/server: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  gristlabs/grist: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  lscr.io/linuxserver/healthchecks: {tags: '(?P<version>\d+\.\d+\.\d{1,3})'}
+  ghcr.io/gethomepage/homepage: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
+  cyfershepard/jellystat: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  joplin/server: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  jvmilazz0/kavita: {tags: '(?P<version>\d+\.\d+\.\d+(?:\.\d+)?)'}
+  sissbruecker/linkding: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  ghcr.io/anefzaoui/minecraft-server-manager: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
+  lscr.io/linuxserver/pairdrop: {tags: '(?P<version>\d+\.\d+\.\d{1,3})'}
+  ghcr.io/paperclipai/paperclip: {tags: '(?P<version>\d{4}\.\d{4}\.\d+)'}
+  pufferpanel/pufferpanel: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  ghcr.io/analogj/scrutiny: {tags: 'v(?P<version>\d+\.\d+\.\d+)-omnibus'}
+  ghcr.io/sillytavern/sillytavern: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  josh5/unmanic: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  postgres: {tags: '(?P<version>\d+\.\d+)-alpine', same_major: true}
+  docker: {tags: '(?P<version>\d+\.\d+\.\d+)-cli', same_major: true}
+
+apps:
+  t3code-beszel: {primary: hub}
+  t3code-dashdot: {primary: web}
+  t3code-dozzle: {primary: web}
+  t3code-gamevault: {primary: server}
+  t3code-gatus: {primary: web}
+  t3code-glance: {primary: web}
+  t3code-gotify: {primary: web}
+  t3code-grist: {primary: web}
+  t3code-healthchecks: {primary: web}
+  t3code-homepage: {primary: web}
+  t3code-jellystat: {primary: web}
+  t3code-joplin-server: {primary: web}
+  t3code-kavita: {primary: web}
+  t3code-linkding: {primary: web}
+  t3code-minecraft-server-manager: {primary: panel}
+  t3code-pairdrop: {primary: web}
+  t3code-paperclip:
+    primary: server
+    # Paperclip's embedded PostgreSQL can't load on 16 KB page kernels (paperclipai/paperclip#15250).
+    # This package uses a separate Postgres container through DATABASE_URL, so those files never load.
+    scan_ignore: ['app/node_modules/.pnpm/@embedded-postgres+*']
+  t3code-pufferpanel: {primary: panel}
+  t3code-scrutiny: {primary: web}
+  t3code-sillytavern: {primary: web}
+  t3code-unmanic: {primary: web}
+  t3code-valheim:
+    skip: the image is only tagged by commit, so new releases can't be matched to versions
+    amd64_only: true

@@ -28,6 +28,26 @@ Codex stays pinned in the Dockerfile, and the Claude Code version is pinned in `
 
 The workflow uses the built-in `GITHUB_TOKEN` with repository-write, pull-request, and package-publishing permissions; no separate token is required. In **Settings → Actions → General**, enable *Allow GitHub Actions to create and approve pull requests* so the updater can open PRs. Pull requests opened with `GITHUB_TOKEN` do not start `pull_request` workflows; close and reopen the PR, or push to it, if required checks must run. [Commits pushed with `GITHUB_TOKEN` do not trigger another image workflow](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow). GitHub may [disable scheduled workflows after 60 days of inactivity](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) for public repositories; maintainers can re-enable them in Actions.
 
+## Other apps: updates and image checks
+
+Every app except T3 Code runs its developer's image unchanged, pinned by tag and digest. Nothing is built here, so CI does two things for these apps.
+
+**[Update apps](../.github/workflows/update-apps.yml)** runs daily at 04:41 UTC, or from **Actions → Update apps → Run workflow**. For each app it looks for a newer stable tag of every image, using the rules in [`scripts/app-updates.yml`](../scripts/app-updates.yml):
+
+- **Tag rules:** each image has a regex for its stable release tags. Postgres and the Docker CLI sidecar stay on their current major version, because a Postgres major upgrade needs a data migration.
+- **New version of the app's own image:** the package version becomes `<version>-umbrel.1`.
+- **Only a database or sidecar changed:** the `-umbrel.N` revision goes up by one.
+- **Pull requests:** each app with an update gets one pull request on an `update-apps/<app>` branch. It contains the new tags pinned by digest, release notes and the image check results. If the checks fail, the pull request is a draft. Closing a pull request without merging declines that update, and the workflow won't reopen it.
+- **Valheim:** its image is only tagged by commit, so it's updated by hand.
+
+**[App images](../.github/workflows/app-images.yml)** runs on pull requests that change an app, the checks themselves, or the rules. You can also run it by hand for some or all apps. For each image it checks that:
+
+- the pinned digest includes `linux/amd64` and `linux/arm64`, unless the app is marked `amd64_only`;
+- every ARM64 executable and library can be mapped with 16 KB memory pages, the Raspberry Pi 5 default. The layers are streamed from the registry and scanned without pulling the image. `scan_ignore` lists files a package never loads, such as Paperclip's embedded PostgreSQL;
+- the app boots. It's started with Docker Compose the way umbrelOS starts it: the same container names, the umbrelOS variables, its `exports.sh` and the defaults of its app settings. The service behind Umbrel's app proxy must then answer HTTP.
+
+Pull requests opened by GitHub Actions don't start other workflows, so the updater runs these checks itself and puts the results in the pull request. Run `python scripts/check_images.py <app> [--boot]` locally for the same checks; `--boot` needs Docker with Compose.
+
 ## Licensing rules for the image
 
 - **Never bake proprietary software into the published image.** Claude Code is "All rights reserved" (Anthropic) and is installed at runtime into the user's volume by `container/claude-install.mjs`. `scripts/smoke.sh` fails if it appears in the image.
