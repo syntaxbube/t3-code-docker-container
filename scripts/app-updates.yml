@@ -25,6 +25,8 @@ images:
   gristlabs/grist: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   lscr.io/linuxserver/healthchecks: {tags: '(?P<version>\d+\.\d+\.\d{1,3})'}
   ghcr.io/gethomepage/homepage: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
+  ghcr.io/syntaxbube/anysub: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  ghcr.io/syntaxbube/anysub-worker: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   cyfershepard/jellystat: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   joplin/server: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   jvmilazz0/kavita: {tags: '(?P<version>\d+\.\d+\.\d+(?:\.\d+)?)'}
@@ -40,6 +42,7 @@ images:
   docker: {tags: '(?P<version>\d+\.\d+\.\d+)-cli', same_major: true}
 
 apps:
+  t3code-anysub: {primary: web}
   t3code-beszel: {primary: hub}
   t3code-dashdot: {primary: web}
   t3code-dozzle: {primary: web}

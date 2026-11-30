@@ -1,0 +1,58 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-anysub_web_1
+      APP_PORT: 3000
+      # Anysub has its own owner account, created with a setup code from the app's log.
+      PROXY_AUTH_ADD: "false"
+  web:
+    # Upstream publishes AMD64 only; this image adds an ARM64 build of the same release
+    # (.github/workflows/anysub-image.yml). The AMD64 image is upstream's, unchanged.
+    image: ghcr.io/syntaxbube/anysub:4.4.0@sha256:55f15ce34e8b9ec193f6017a8a18b4a8da7bfe5f7ac9faec7115e7e1b3599cc9
+    user: "1000:1000"
+    restart: on-failure
+    stop_grace_period: 30s
+    environment:
+      HOME: /tmp
+      DATA_ROOT: /data
+      ANYSUB_DATABASE_FILE: /database/anysub.db
+      # Uploads arrive in 32 MiB chunks.
+      BODY_SIZE_LIMIT: 64M
+    volumes:
+      - ${APP_DATA_DIR}/data/database:/database
+      - ${APP_DATA_DIR}/data/media:/data
+    healthcheck:
+      test: ["CMD", "node", "scripts/healthcheck.mjs"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+  worker:
+    image: ghcr.io/syntaxbube/anysub-worker:4.4.0@sha256:cd69211ca98f18334a88914912dfef82c077b958191c87343402bec92176964b
+    user: "1000:1000"
+    restart: on-failure
+    stop_grace_period: 30s
+    # The worker logs every 2-second job poll at INFO, which would bury the setup code in
+    # the app's log. This runs the same entry point with the HTTP client's logging quieted.
+    command:
+      - python
+      - -c
+      - import logging; logging.getLogger("httpx").setLevel(logging.WARNING); from anysub_worker.cli import main; main()
+    environment:
+      # A private home; NLTK refuses to keep its data in a world-writable /tmp.
+      HOME: /models
+      ANYSUB_APP_URL: http://t3code-anysub_web_1:3000
+      ANYSUB_WORKER_NAME: umbrel
+      ANYSUB_DATA_ROOT: /data
+      ANYSUB_MODEL_ROOT: /models
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
+      PYANNOTE_METRICS_ENABLED: "0"
+    volumes:
+      # The web service writes the worker's token here, so the worker needs no configuration.
+      - ${APP_DATA_DIR}/data/media:/data:ro
+      - ${APP_DATA_DIR}/data/models:/models
+    depends_on:
+      web:
+        condition: service_healthy
