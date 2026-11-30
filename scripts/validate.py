@@ -6,7 +6,7 @@ import yaml
 root = Path(__file__).resolve().parents[1]
 store = yaml.safe_load((root / 'umbrel-app-store.yml').read_text())
 app_dirs = sorted(p.parent for p in root.glob('*/umbrel-app.yml'))
-assert len(app_dirs) == 22, [p.name for p in app_dirs]
+assert len(app_dirs) == 23, [p.name for p in app_dirs]
 
 # Host access beyond the app's own data folder is opt-in per app, so a new grant is a visible change.
 DOCKER_SOCKET = '/var/run/docker.sock:/var/run/docker.sock'
@@ -33,7 +33,9 @@ for app_dir in app_dirs:
     compose_text = (app_dir / 'docker-compose.yml').read_text()
     compose = yaml.safe_load(compose_text)
     assert app['id'] == app_id and app_id.startswith(store['id'] + '-'), app_id
-    assert app['manifestVersion'] == 1 and isinstance(app['version'], str), app_id
+    # 2.0 adds requiresHttps (umbrelOS 2.0+); Paperclip's setup needs a secure browser context.
+    assert app['manifestVersion'] in (1, 2.0) and isinstance(app['version'], str), app_id
+    assert app.get('requiresHttps', False) is False or app['manifestVersion'] == 2.0, app_id
     for key in ['name', 'tagline', 'icon', 'description', 'developer', 'website', 'repo', 'support', 'submitter']:
         assert app.get(key), f'{app_id}: missing {key}'
     assert app_id == 't3code-t3-code' or app['category'] in CATEGORIES, f'{app_id}: category {app["category"]}'
