@@ -1,0 +1,42 @@
+manifestVersion: 1
+id: t3code-anysub
+category: ai
+name: Anysub
+version: "4.4.0-umbrel.1"
+tagline: Turn audio and video into subtitles with Whisper, on your own server
+icon: https://raw.githubusercontent.com/pluja/anysub/v4.4.0/apps/web/static/favicon.svg
+description: >-
+  Anysub (formerly Whishper) makes subtitles from audio and video. Upload a
+  recording, let Whisper transcribe it on this Umbrel, then fix the text and
+  timing in an editor with a waveform timeline, and export to SRT, WebVTT, LRC,
+  plain text or JSON. It can also translate subtitles into other languages.
+  Nothing leaves your Umbrel unless you add an external provider.
+
+
+  To create your account, Anysub asks for a setup code. Find it in Settings >
+  Troubleshoot > App logs for Anysub: it is printed after "Anysub has no owner
+  account yet". Each restart prints a new code until the account exists.
+
+
+  Models download on first use, or ahead of time under Administration >
+  Transcription. Transcription runs on the CPU: the Small model needs about
+  4 GB of free memory. On a Raspberry Pi 5, start with the Base or Small model:
+  larger ones are much slower and need more memory.
+
+
+  Upstream publishes images for x86-64 only; this package adds ARM64 builds of
+  the same release, made from the upstream source.
+releaseNotes: >-
+  Initial release.
+developer: "pluja (upstream); packaged by syntaxbube"
+website: https://github.com/pluja/anysub
+dependencies: []
+repo: https://github.com/pluja/anysub
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8865
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

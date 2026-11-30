@@ -47,6 +47,7 @@
 | **Healthchecks** | Alerts when cron jobs and backups stop running. | 8861 |
 | **Gotify** | Self-hosted push notifications. | 8863 |
 | **Paperclip** | Run AI agents as a team. Uses its own Postgres container, so it works on Raspberry Pi 5, where the official app's embedded database crashes. Needs umbrelOS 2.0. | 8864 |
+| **Anysub** | Subtitles from audio and video with Whisper, with an editor and translation. Upstream is x86-64 only; this store adds ARM64 builds. | 8865 |
 
 Each app's description on Umbrel explains its first sign-in and setup. Apps marked ⚠️ need more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel; privileged apps can read hardware and drives. PufferPanel and Minecraft Server Manager stop their game servers when the app stops. Kavita, Unmanic and GameVault read media from your Umbrel Downloads folder.
 

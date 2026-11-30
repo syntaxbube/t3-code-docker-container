@@ -30,7 +30,7 @@ The workflow uses the built-in `GITHUB_TOKEN` with repository-write, pull-reques
 
 ## Other apps: updates and image checks
 
-Every app except T3 Code runs its developer's image unchanged, pinned by tag and digest. Nothing is built here, so CI does two things for these apps.
+Every app except T3 Code runs its developer's image unchanged, pinned by tag and digest. Nothing is built here, so CI does two things for these apps. Anysub is the one exception, covered below.
 
 **[Update apps](../.github/workflows/update-apps.yml)** runs daily at 04:41 UTC, or from **Actions → Update apps → Run workflow**. For each app it looks for a newer stable tag of every image, using the rules in [`scripts/app-updates.yml`](../scripts/app-updates.yml):
 
@@ -47,6 +47,15 @@ Every app except T3 Code runs its developer's image unchanged, pinned by tag and
 - the app boots. It's started with Docker Compose the way umbrelOS starts it: the same container names, the umbrelOS variables, its `exports.sh` and the defaults of its app settings. The service behind Umbrel's app proxy must then answer HTTP.
 
 Pull requests opened by GitHub Actions don't start other workflows, so the updater runs these checks itself and puts the results in the pull request. Run `python scripts/check_images.py <app> [--boot]` locally for the same checks; `--boot` needs Docker with Compose.
+
+### Anysub's ARM64 images
+
+Anysub publishes AMD64 images only. [Anysub images](../.github/workflows/anysub-image.yml) builds the web app and the worker for ARM64 from the upstream release tag, with the upstream Dockerfiles, on GitHub's ARM64 runners. It then publishes `ghcr.io/syntaxbube/anysub` and `anysub-worker` as multi-platform images: the upstream AMD64 image, unchanged, plus the ARM64 build. The one change to the source is that the ARM64 worker leaves out `torchcodec`, which has no Linux ARM64 wheel at the locked version. WhisperX already leaves it out on Linux ARM64, and pyannote, which requires it, works without it because WhisperX gives it decoded audio.
+
+- **Daily at 03:11 UTC**, an hour before Update apps, it builds the latest upstream release if it isn't published yet. Update apps then pins it like any other image and opens the usual pull request.
+- **By hand:** **Actions → Anysub images → Run workflow** builds a given version, and *force* rebuilds one that is already published.
+- **Pull requests** that change the workflow build both images. From this repository they also publish a missing version, so the pull request that adds a version can pin it.
+- **Package visibility:** the two GHCR packages must be public, or Umbrel can't pull them. GitHub creates new packages as private: set each one to public once, under the package's settings.
 
 ## Licensing rules for the image
 
