@@ -106,7 +106,7 @@ jobs:
         run: |
           IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}
           docker tag t3-umbrel:test "$IMAGE:candidate-${VERSION}-${BASE_SHA}-${ARCH}"
-          docker push "$IMAGE:candidate-${VERSION}-${BASE_SHA}-${ARCH}"
+          bash scripts/docker_push.sh "$IMAGE:candidate-${VERSION}-${BASE_SHA}-${ARCH}"
   promote:
     needs: [detect, build, test]
     runs-on: ubuntu-24.04

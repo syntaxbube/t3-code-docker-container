@@ -25,6 +25,7 @@ on:
     paths:
       - '.github/workflows/anysub-image.yml'
       - 'scripts/anysub_smoke.sh'
+      - 'scripts/docker_push.sh'
 permissions:
   contents: read
   packages: write
@@ -152,8 +153,8 @@ jobs:
       - name: Push the ARM64 images
         if: needs.plan.outputs.push == 'true'
         run: |
-          docker push "ghcr.io/${OWNER,,}/anysub-worker:$VERSION-arm64"
-          docker push "ghcr.io/${OWNER,,}/anysub:$VERSION-arm64"
+          bash store/scripts/docker_push.sh "ghcr.io/${OWNER,,}/anysub-worker:$VERSION-arm64"
+          bash store/scripts/docker_push.sh "ghcr.io/${OWNER,,}/anysub:$VERSION-arm64"
   publish:
     needs: [plan, build]
     if: needs.plan.outputs.push == 'true'
