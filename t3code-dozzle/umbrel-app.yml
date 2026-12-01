@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-dozzle
 category: developer
 name: Dozzle
-version: "11.5.0-umbrel.1"
+version: "11.6.0-umbrel.1"
 tagline: Live logs for every container on your Umbrel
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/dozzle.svg
 description: >-
@@ -17,7 +17,7 @@ description: >-
   Umbrel and also reveals every container's configuration, including secrets in
   environment variables. Only share your Umbrel login with people you trust.
 releaseNotes: >-
-  Initial release.
+  Updated Dozzle to 11.6.0.
 developer: "Amir Raminfar (upstream); packaged by syntaxbube"
 website: https://dozzle.dev
 dependencies: []
