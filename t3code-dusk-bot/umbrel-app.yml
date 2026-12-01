@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-dusk-bot
 category: ai
 name: Dusk Bot
-version: "0.2.38-umbrel.1"
+version: "0.2.38-umbrel.2"
 tagline: A team of AI bots with their own memory, browser and routines
 icon: https://raw.githubusercontent.com/DuskBotAI/duskbot/v0.2.38/public/app-icon-512.png
 description: >-
@@ -30,7 +30,8 @@ description: >-
   If you sign in to a dusk bot account, anonymous usage counts are on by
   default; turn them off under Settings > Privacy.
 releaseNotes: >-
-  Initial release.
+  Updated the bundled images of Dusk Bot.
+  caddy 2.10.2-alpine to 2.11.9-alpine.
 developer: "dusk bot (upstream); packaged by syntaxbube"
 website: https://dusk.bot
 dependencies: []
