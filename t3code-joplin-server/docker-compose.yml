@@ -17,6 +17,9 @@ services:
       POSTGRES_DATABASE: joplin
       POSTGRES_USER: joplin
       POSTGRES_PASSWORD: joplin
+    networks:
+      - default
+      - internal
     depends_on:
       db:
         condition: service_healthy
@@ -29,8 +32,13 @@ services:
       POSTGRES_DB: joplin
     volumes:
       - ${APP_DATA_DIR}/data/db:/var/lib/postgresql/data
+    networks:
+      - internal
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U joplin"]
       interval: 10s
       timeout: 5s
       retries: 5
+networks:
+  internal:
+    internal: true

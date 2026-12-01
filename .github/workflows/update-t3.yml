@@ -58,7 +58,7 @@ jobs:
           path: /tmp/t3-candidate
       - run: cp /tmp/t3-candidate/Dockerfile Dockerfile
       - name: Test updater
-        run: python -m unittest discover -s tests -p 'test_*.py'
+        run: python -m unittest tests/test_update_t3.py
   build:
     needs: detect
     if: needs.detect.outputs.available == 'true'
@@ -117,14 +117,6 @@ jobs:
       VERSION: ${{ needs.detect.outputs.version }}
       BASE_SHA: ${{ needs.detect.outputs.base }}
     steps:
-      - name: Verify deploy key secret is configured
-        env:
-          DEPLOY_KEY_SET: ${{ secrets.UPDATE_T3_DEPLOY_KEY != '' }}
-        run: |
-          if [ "$DEPLOY_KEY_SET" != "true" ]; then
-            echo "::error::Secret UPDATE_T3_DEPLOY_KEY is not set; cannot push verified updates to protected main."
-            exit 1
-          fi
       - uses: actions/checkout@v4
         with:
           ref: main

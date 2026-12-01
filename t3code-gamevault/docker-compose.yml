@@ -18,6 +18,9 @@ services:
       - ${APP_DATA_DIR}/data/media:/media
       - ${APP_DATA_DIR}/data/savefiles:/savefiles
       - ${APP_DATA_DIR}/data/logs:/logs
+    networks:
+      - default
+      - internal
     depends_on:
       db:
         condition: service_healthy
@@ -30,8 +33,13 @@ services:
       POSTGRES_DB: gamevault
     volumes:
       - ${APP_DATA_DIR}/data/db:/var/lib/postgresql
+    networks:
+      - internal
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U gamevault"]
       interval: 10s
       timeout: 5s
       retries: 5
+networks:
+  internal:
+    internal: true

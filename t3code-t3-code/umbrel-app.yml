@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-t3-code
 storage:
   dataRoot: data
-category: Development
+category: developer
 name: T3 Code
 version: "0.1.13-umbrel.1"
 tagline: Run Codex and Claude on your Umbrel

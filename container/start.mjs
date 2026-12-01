@@ -5,7 +5,9 @@ import { createGateway } from './gateway.mjs';
 import { createConnectController, createConnectHandler } from './connect.mjs';
 import { ensureClaudeCode } from './claude-install.mjs';
 
-if (!process.env.APP_PASSWORD) throw new Error('APP_PASSWORD must be supplied by Umbrel');
+const password = process.env.APP_PASSWORD;
+if (!password) throw new Error('APP_PASSWORD must be supplied by Umbrel');
+delete process.env.APP_PASSWORD;
 await mkdir('/home/node/projects', { recursive: true });
 
 let stopping = false;
@@ -28,8 +30,8 @@ const connect = createConnectController({
     try {
       const current = backend;
       if (current && current.exitCode === null && current.signalCode === null) {
-        await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => { current.kill('SIGKILL'); reject(new Error('T3 server did not stop in time')); }, 20000);
+        await new Promise(resolve => {
+          const timer = setTimeout(() => { current.kill('SIGKILL'); }, 20000);
           current.once('exit', () => { clearTimeout(timer); resolve(); });
           current.kill('SIGTERM');
         });
@@ -41,8 +43,8 @@ const connect = createConnectController({
 
 const exec = promisify(execFile);
 const gateway = createGateway({
-  password: process.env.APP_PASSWORD,
-  connectHandler: createConnectHandler({ password: process.env.APP_PASSWORD, controller: connect }),
+  password,
+  connectHandler: createConnectHandler({ password, controller: connect }),
   mint: async () => {
     const { stdout } = await exec('t3', ['auth', 'pairing', 'create', '--json', '--ttl', '5m', '--label', 'Umbrel browser'], { timeout: 30000, maxBuffer: 1024 * 1024 });
     const { credential } = JSON.parse(stdout);

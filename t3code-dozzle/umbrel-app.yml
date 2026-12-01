@@ -11,10 +11,11 @@ description: >-
   memory use per container. Nothing is stored; Dozzle only reads live logs.
 
 
-  Dozzle reads logs through the Docker socket in read-only mode. That access
-  still reveals every container's configuration, including secrets in
-  environment variables, so only share your Umbrel login with people you trust.
-  Container actions such as restart are turned off.
+  Dozzle mounts the Docker socket to read container logs. Container actions
+  such as restart are turned off, though Linux does not block writes on a
+  mounted Docker socket, so access to this container is root-equivalent on your
+  Umbrel and also reveals every container's configuration, including secrets in
+  environment variables. Only share your Umbrel login with people you trust.
 releaseNotes: >-
   Initial release.
 developer: "Amir Raminfar (upstream); packaged by syntaxbube"

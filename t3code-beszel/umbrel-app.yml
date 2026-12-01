@@ -18,9 +18,10 @@ description: >-
      /beszel_socket/beszel.sock.
 
 
-  The bundled agent uses the host network to read network stats and reads the
-  Docker socket in read-only mode for container stats. Other machines can be
-  added with their own Beszel agent.
+  The bundled agent uses the host network to read network stats and mounts the
+  Docker socket for container stats. Linux does not block writes on a mounted
+  Docker socket, so that access is equivalent to root on your Umbrel. Other
+  machines can be added with their own Beszel agent.
 releaseNotes: >-
   Initial release.
 developer: "henrygd (upstream); packaged by syntaxbube"

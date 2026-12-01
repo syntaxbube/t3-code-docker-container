@@ -25,13 +25,13 @@
 | App | What it does | Port |
 | --- | --- | --- |
 | [**T3 Code**](#t3-code) | Codex and Claude Code in the browser, with optional T3 Connect remote access. | 3774 |
-| [**Minecraft Server Manager**](#minecraft-server-manager) | Host Minecraft Java servers from a web panel, with plugin and mod installs. | 25564 |
+| [**Minecraft Server Manager**](#minecraft-server-manager) | Host Minecraft Java servers from a web panel, with plugin and mod installs. ⚠️ Docker socket | 25564 |
 | **PufferPanel** | Game server panel for Minecraft, Valheim, Terraria, Rust and more. ⚠️ Docker socket | 8841 |
 | **Valheim Server** | Dedicated Valheim server with automatic updates and backups. AMD64 only. | 8842 |
 | **GameVault** | Library and launcher for your own DRM-free PC games. | 8843 |
 | **SillyTavern** | Chat and roleplay front end for AI models, including Umbrel's Ollama. | 8844 |
-| **Dozzle** | Live logs for every container. ⚠️ Docker socket, read-only | 8845 |
-| **Beszel** | Lightweight server and container monitoring with alerts. | 8846 |
+| **Dozzle** | Live logs for every container. ⚠️ Docker socket | 8845 |
+| **Beszel** | Lightweight server and container monitoring with alerts. ⚠️ Docker socket, host network | 8846 |
 | **Dashdot** | Live dashboard for CPU, memory, storage and network. ⚠️ Privileged | 8847 |
 | **Scrutiny** | Drive health (S.M.A.R.T.) monitoring with failure warnings. ⚠️ Privileged | 8848 |
 | **Gatus** | Status page and uptime checks, configured in a file. | 8849 |

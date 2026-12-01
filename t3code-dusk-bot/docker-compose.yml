@@ -94,7 +94,8 @@ services:
         let expiresAt = 0;
         for (;;) {
           try {
-            const { body } = await api("/api/auth/sessions");
+            const { status: sessionsStatus, body } = await api("/api/auth/sessions");
+            if (sessionsStatus !== 200) throw new Error(`session check failed ($${sessionsStatus})`);
             const paired = (body.sessions ?? []).some((session) => session.scopes?.includes("admin"));
             if (paired) {
               if (!announced) console.log("A device is paired with Dusk Bot. Pair more under Settings in the app.");

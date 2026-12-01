@@ -29,8 +29,9 @@ export async function ensureClaudeCode({
   } catch {}
   if (signal?.aborted) return 'aborted';
   log.log(`Installing Claude Code ${version} from npm into ${prefix} (first start; subject to Anthropic's terms)...`);
-  const cacheDir = await mkdtemp(join(tmpdir(), 'claude-npm-cache-'));
+  let cacheDir;
   try {
+    cacheDir = await mkdtemp(join(tmpdir(), 'claude-npm-cache-'));
     await exec(
       'npm',
       ['install', '--prefix', prefix, '--no-audit', '--no-fund', '--no-package-lock', '--cache', cacheDir, '--loglevel=error', `${PACKAGE}@${version}`],
@@ -48,6 +49,6 @@ export async function ensureClaudeCode({
     log.error(`Claude Code install failed (${error.message.split('\n')[0]}). Retry by restarting, or run: npm install --prefix ${prefix} ${PACKAGE}@${version}`);
     return 'failed';
   } finally {
-    await rm(cacheDir, { recursive: true, force: true });
+    if (cacheDir) await rm(cacheDir, { recursive: true, force: true }).catch(() => {});
   }
 }

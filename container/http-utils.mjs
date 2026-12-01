@@ -36,7 +36,7 @@ export function isSameOrigin(req) {
   const { origin, host } = req.headers;
   if (!origin || !host) return false;
   try {
-    return new URL(origin).host === host;
+    return new URL(origin).host === host.toLowerCase();
   } catch {
     return false;
   }

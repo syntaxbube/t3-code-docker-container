@@ -110,6 +110,33 @@ class ApplyTests(unittest.TestCase):
         self.assertIsNone(self.run_apply(tags))
         self.assertEqual(before, (self.root / 't3code-paperclip/docker-compose.yml').read_text())
 
+    def test_shared_image_updates_all_services_once_without_duplicate_notes(self):
+        shutil.copytree(ROOT / 't3code-dusk-bot', self.root / 't3code-dusk-bot')
+        current = updater.services('t3code-dusk-bot', self.root)
+        resolve_calls = []
+
+        def resolve(reg, repo, tag):
+            resolve_calls.append((reg, repo, tag))
+            return 'sha256:' + 'f' * 64, {}
+
+        result = updater.apply(
+            't3code-dusk-bot',
+            CONFIG,
+            list_tags=lambda reg, repo: ['v9.9.9'] if repo == 'duskbotai/duskbot' else [updater.image_tag(current['edge'])],
+            resolve=resolve,
+            root=self.root,
+        )
+        compose = yaml.safe_load((self.root / 't3code-dusk-bot/docker-compose.yml').read_text())['services']
+        manifest = yaml.safe_load((self.root / 't3code-dusk-bot/umbrel-app.yml').read_text())
+        expected_ref = 'ghcr.io/duskbotai/duskbot:v9.9.9@sha256:' + 'f' * 64
+        self.assertEqual(resolve_calls, [('ghcr.io', 'duskbotai/duskbot', 'v9.9.9')])
+        self.assertEqual(compose['server']['image'], expected_ref)
+        self.assertEqual(compose['pairing']['image'], expected_ref)
+        self.assertEqual(compose['edge']['image'], current['edge'])
+        self.assertEqual(manifest['version'], '9.9.9-umbrel.1')
+        self.assertEqual(manifest['releaseNotes'], 'Updated Dusk Bot to 9.9.9.')
+        self.assertEqual(result['key'], 'ghcr.io/duskbotai/duskbot:v9.9.9')
+
 
 class ConfigCoverageTests(unittest.TestCase):
     def test_every_app_and_image_has_a_rule(self):
@@ -193,6 +220,21 @@ class PageScanTests(unittest.TestCase):
                    'usr/lib/x.so': BAD, 'usr/lib/.wh.x.so': None}),
         ])
         self.assertEqual(set(bad), {'opt/lib/new.so', 'usr/lib/x.so'})
+
+    def test_root_opaque_whiteout_hides_lower_layers(self):
+        bad = checker.scan_layers([
+            layer({'usr/lib/old.so': BAD}),
+            layer({'.wh..wh..opq': None, 'usr/lib/new.so': GOOD}),
+        ])
+        self.assertEqual(bad, {})
+
+    def test_non_aarch64_elf_with_large_phoff_is_skipped(self):
+        other = bytearray(64)
+        other[:6] = b'\x7fELF\x02\x01'
+        struct.pack_into('<H', other, 18, 62)
+        struct.pack_into('<Q', other, 32, 10**9)
+        struct.pack_into('<HH', other, 54, 56, 4)
+        self.assertEqual(checker.scan_layers([layer({'bin/x86': bytes(other)})]), {})
 
 
 if __name__ == '__main__':
