@@ -12,6 +12,7 @@ on:
       - 't3code-t3-code/**'
       - 'umbrel-app-store.yml'
       - 'scripts/smoke.sh'
+      - 'scripts/docker_push.sh'
       - 'scripts/validate.py'
       - 'scripts/update_t3.py'
       - 'tests/**'
@@ -26,6 +27,7 @@ on:
       - 't3code-t3-code/**'
       - 'umbrel-app-store.yml'
       - 'scripts/smoke.sh'
+      - 'scripts/docker_push.sh'
       - 'scripts/validate.py'
       - 'scripts/update_t3.py'
       - 'tests/**'
@@ -89,7 +91,7 @@ jobs:
         run: |
           IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}
           docker tag t3-umbrel:test "$IMAGE:sha-${GITHUB_SHA}-${{ matrix.arch }}"
-          docker push "$IMAGE:sha-${GITHUB_SHA}-${{ matrix.arch }}"
+          bash scripts/docker_push.sh "$IMAGE:sha-${GITHUB_SHA}-${{ matrix.arch }}"
   manifest:
     needs: [test, build]
     if: github.event_name != 'pull_request'
