@@ -83,13 +83,21 @@ def _token(registry, repository):
     return _tokens[key]
 
 
-def _open(registry, repository, path, accept=None, method='GET'):
-    headers = {'Authorization': 'Bearer ' + _token(registry, repository)}
-    if accept:
-        headers['Accept'] = accept
+def _open(registry, repository, path, accept=None):
     url = f'https://{_endpoint(registry)}/v2/{repository}/{path}'
-    request = urllib.request.Request(url, headers=headers, method=method)
-    return _with_retries(lambda: _opener.open(request, timeout=300))
+    for attempt in range(2):
+        headers = {'Authorization': 'Bearer ' + _token(registry, repository)}
+        if accept:
+            headers['Accept'] = accept
+        request = urllib.request.Request(url, headers=headers)
+        try:
+            return _with_retries(lambda: _opener.open(request, timeout=300))
+        except urllib.error.HTTPError as error:
+            if error.code == 401 and attempt == 0:
+                error.close()
+                _tokens.pop((registry, repository), None)
+                continue
+            raise
 
 
 def _hub_recent_tags(repository, pages=5):
@@ -140,9 +148,10 @@ def platforms(index):
     }
 
 
-def platform_manifest(registry, repository, index_digest, architecture):
+def platform_manifest(registry, repository, index_digest, architecture, index=None):
     """The single-platform manifest for an architecture inside an index, or None."""
-    _, index = manifest(registry, repository, index_digest)
+    if index is None:
+        _, index = manifest(registry, repository, index_digest)
     if 'manifests' not in index:
         return index
     for entry in index['manifests']:

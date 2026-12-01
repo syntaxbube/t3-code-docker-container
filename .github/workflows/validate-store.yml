@@ -14,6 +14,7 @@ on:
       - 'scripts/check_images.py'
       - 'scripts/registry.py'
       - 'tests/test_update_apps.py'
+      - 'tests/test_registry.py'
       - '.github/workflows/validate-store.yml'
   pull_request:
     paths:
@@ -28,6 +29,7 @@ on:
       - 'scripts/check_images.py'
       - 'scripts/registry.py'
       - 'tests/test_update_apps.py'
+      - 'tests/test_registry.py'
       - '.github/workflows/validate-store.yml'
 permissions:
   contents: read
@@ -39,4 +41,4 @@ jobs:
       - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML
       - run: python scripts/validate.py
       - name: Updater and image check unit tests
-        run: python -m unittest tests/test_update_apps.py
+        run: python -m unittest tests/test_update_apps.py tests/test_registry.py

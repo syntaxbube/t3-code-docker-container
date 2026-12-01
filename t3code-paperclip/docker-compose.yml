@@ -26,6 +26,9 @@ services:
       DATABASE_URL: "postgres://paperclip:paperclip@t3code-paperclip_db_1:5432/paperclip"
     volumes:
       - ${APP_DATA_DIR}/data/paperclip:/paperclip
+    networks:
+      - default
+      - internal
     depends_on:
       db:
         condition: service_healthy
@@ -39,8 +42,13 @@ services:
       POSTGRES_DB: paperclip
     volumes:
       - ${APP_DATA_DIR}/data/db:/var/lib/postgresql
+    networks:
+      - internal
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U paperclip -d paperclip"]
       interval: 10s
       timeout: 5s
       retries: 5
+networks:
+  internal:
+    internal: true

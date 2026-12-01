@@ -9,6 +9,7 @@ app_dirs = sorted(p.parent for p in root.glob('*/umbrel-app.yml'))
 assert len(app_dirs) == 25, [p.name for p in app_dirs]
 
 # Host access beyond the app's own data folder is opt-in per app, so a new grant is a visible change.
+# Mounting the Docker socket with :ro does not stop writes on Linux; it is still root-equivalent.
 DOCKER_SOCKET = '/var/run/docker.sock:/var/run/docker.sock'
 DOCKER_SOCKET_RO = DOCKER_SOCKET + ':ro'
 DOWNLOADS = '${UMBREL_ROOT}/data/storage/downloads'
@@ -40,7 +41,7 @@ for app_dir in app_dirs:
     assert app.get('requiresHttps', False) is False or app['manifestVersion'] == 2.0, app_id
     for key in ['name', 'tagline', 'icon', 'description', 'developer', 'website', 'repo', 'support', 'submitter']:
         assert app.get(key), f'{app_id}: missing {key}'
-    assert app_id == 't3code-t3-code' or app['category'] in CATEGORIES, f'{app_id}: category {app["category"]}'
+    assert app['category'] in CATEGORIES, f'{app_id}: category {app["category"]}'
     assert app['port'] not in ports, f'{app_id}: port {app["port"]} already used by {ports.get(app["port"])}'
     ports[app['port']] = app_id
     if '${APP_PASSWORD}' in compose_text or app.get('defaultPassword') == '$APP_PASSWORD':
@@ -78,7 +79,7 @@ server = services['server']
 assert server['user'] == '1000:1000' and server['init']
 assert server['environment']['APP_PASSWORD'] == '${APP_PASSWORD}'
 assert server['volumes'] == ['${APP_DATA_DIR}/data/home:/home/node']
-assert re.fullmatch(r'ghcr.io/syntaxbube/t3-code-docker-container:[\w.-]+(?:@sha256:[0-9a-f]{64})?', server['image'])
+assert re.fullmatch(r'ghcr\.io/syntaxbube/t3-code-docker-container:[\w.-]+@sha256:[0-9a-f]{64}', server['image'])
 assert (root / app_id / 'data/home/.gitkeep').exists()
 
 # Minecraft Server Manager: drives sibling containers, so DATA_DIR_HOST must be the host path of /data.

@@ -40,6 +40,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       build: ${{ steps.plan.outputs.build }}
       push: ${{ steps.plan.outputs.push }}
+      owner: ${{ steps.plan.outputs.owner }}
     steps:
       - uses: docker/login-action@v3
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -73,6 +74,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "build=$build" >> "$GITHUB_OUTPUT"
           echo "push=$push" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
           echo "Anysub $version: published=$published build=$build push=$push" >> "$GITHUB_STEP_SUMMARY"
   build:
     needs: plan
@@ -109,7 +111,7 @@ jobs:
           platforms: linux/arm64
           provenance: false
           load: true
-          tags: ghcr.io/${{ github.repository_owner }}/anysub:${{ needs.plan.outputs.version }}-arm64
+          tags: ghcr.io/${{ needs.plan.outputs.owner }}/anysub:${{ needs.plan.outputs.version }}-arm64
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.plan.outputs.version }}
@@ -129,7 +131,7 @@ jobs:
             ANYSUB_LOCAL_MODELS=true
           provenance: false
           load: true
-          tags: ghcr.io/${{ github.repository_owner }}/anysub-worker:${{ needs.plan.outputs.version }}-arm64
+          tags: ghcr.io/${{ needs.plan.outputs.owner }}/anysub-worker:${{ needs.plan.outputs.version }}-arm64
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.plan.outputs.version }}

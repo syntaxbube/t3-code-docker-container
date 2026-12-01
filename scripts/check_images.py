@@ -14,7 +14,7 @@ service behind Umbrel's app proxy must answer HTTP.
 import argparse
 import fnmatch
 import gzip
-import io
+import http.client
 import json
 import os
 from pathlib import Path
@@ -25,8 +25,6 @@ import sys
 import tarfile
 import tempfile
 import time
-import urllib.error
-import urllib.request
 
 import yaml
 
@@ -39,11 +37,12 @@ PAGE = 16384
 EM_AARCH64 = 183
 
 
-def misaligned_segment(header):
+def misaligned_segment(header, phdrs=None):
     """Describe the first LOAD segment that can't be mapped with 16 KB pages, or None.
 
-    `header` is the start of a 64-bit little-endian AArch64 ELF file up to the end of its
-    program headers. Returns None for anything that is not such a file.
+    `header` is the start of a 64-bit little-endian AArch64 ELF file; when `phdrs` is None,
+    it must include the program headers at `e_phoff`. Returns None for anything that is not
+    such a file.
     """
     if len(header) < 64 or header[:4] != b'\x7fELF' or header[4] != 2 or header[5] != 1:
         return None
@@ -51,11 +50,15 @@ def misaligned_segment(header):
         return None
     phoff = struct.unpack_from('<Q', header, 32)[0]
     phentsize, phnum = struct.unpack_from('<HH', header, 54)
+    if phentsize < 24:
+        return None
+    if phdrs is None:
+        phdrs = header[phoff:]
     for i in range(phnum):
-        start = phoff + i * phentsize
-        if start + 24 > len(header):
+        start = i * phentsize
+        if start + 24 > len(phdrs):
             return None
-        p_type, _, p_offset, p_vaddr = struct.unpack_from('<IIQQ', header, start)
+        p_type, _, p_offset, p_vaddr = struct.unpack_from('<IIQQ', phdrs, start)
         if p_type == 1 and (p_offset - p_vaddr) % PAGE:
             return f'LOAD offset {p_offset:#x} vaddr {p_vaddr:#x}'
     return None
@@ -85,7 +88,7 @@ def scan_layers(layers, ignore=()):
                 path = member.name.removeprefix('./').lstrip('/')
                 directory, _, name = path.rpartition('/')
                 if name == '.wh..wh..opq':  # opaque directory: lower-layer children are hidden
-                    opaque.add(directory + '/')
+                    opaque.add(directory + '/' if directory else '')
                     continue
                 if name.startswith('.wh.'):
                     hidden.add((directory + '/' if directory else '') + name[4:])
@@ -102,14 +105,30 @@ def scan_layers(layers, ignore=()):
                     continue
                 handle = tar.extractfile(member)
                 header = handle.read(64)
-                if header[:4] != b'\x7fELF' or header[4] != 2:
+                if (
+                    len(header) < 64
+                    or header[:4] != b'\x7fELF'
+                    or header[4] != 2
+                    or header[5] != 1
+                    or struct.unpack_from('<H', header, 18)[0] != EM_AARCH64
+                ):
                     continue
                 # Program headers can sit anywhere; patchelf moves them to the end of the file.
                 phoff = struct.unpack_from('<Q', header, 32)[0]
                 phentsize, phnum = struct.unpack_from('<HH', header, 54)
-                end = min(member.size, phoff + phentsize * phnum)
-                header += handle.read(max(0, end - 64))
-                problem = misaligned_segment(header)
+                table_size = phentsize * phnum
+                if phoff < 64 or phentsize < 24 or table_size == 0 or phoff + table_size > member.size:
+                    continue
+                skip = phoff - 64
+                while skip > 0:
+                    chunk = handle.read(min(skip, 65536))
+                    if not chunk:
+                        break
+                    skip -= len(chunk)
+                if skip > 0:
+                    continue
+                phdrs = handle.read(table_size)
+                problem = misaligned_segment(header, phdrs)
                 if problem and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore):
                     current[path] = problem
         bad = {
@@ -122,9 +141,9 @@ def scan_layers(layers, ignore=()):
     return bad
 
 
-def scan_image(ref, ignore=()):
+def scan_image(ref, ignore=(), index=None):
     reg, repo, _, digest = registry.parse_ref(ref)
-    arm = registry.platform_manifest(reg, repo, digest, 'arm64')
+    arm = registry.platform_manifest(reg, repo, digest, 'arm64', index=index)
     if arm is None:
         return None
 
@@ -136,9 +155,10 @@ def scan_image(ref, ignore=()):
     return scan_layers(layers(), ignore)
 
 
-def check_platforms(ref, amd64_only):
-    reg, repo, _, digest = registry.parse_ref(ref)
-    _, index = registry.manifest(reg, repo, digest)
+def check_platforms(ref, amd64_only, index=None):
+    if index is None:
+        reg, repo, _, digest = registry.parse_ref(ref)
+        _, index = registry.manifest(reg, repo, digest)
     found = registry.platforms(index)
     need = {'amd64'} if amd64_only else {'amd64', 'arm64'}
     missing = need - found if found else need - {'amd64'}  # single-arch manifests are assumed AMD64
@@ -179,16 +199,17 @@ def boot(app, timeout=300):
             else:
                 env.setdefault(setting['name'], value)
     workdir = Path(tempfile.mkdtemp(prefix=f'{app}-'))
-    env = umbrel_env(app, workdir)
     compose_file = workdir / 'docker-compose.yml'
-    compose_file.write_text(yaml.safe_dump(compose, sort_keys=False))
-    # --compatibility names containers <project>_<service>_1, as umbrelOS does; apps rely on it.
-    base = ['docker', 'compose', '--compatibility', '-p', app, '-f', str(compose_file)]
-    container = proxy['APP_HOST']
+    env = base = None
     def logs():
         return subprocess.run(base + ['logs', '--tail', '60'], env=env, capture_output=True, text=True).stdout[-6000:]
 
     try:
+        env = umbrel_env(app, workdir)
+        compose_file.write_text(yaml.safe_dump(compose, sort_keys=False))
+        # --compatibility names containers <project>_<service>_1, as umbrelOS does; apps rely on it.
+        base = ['docker', 'compose', '--compatibility', '-p', app, '-f', str(compose_file)]
+        container = proxy['APP_HOST']
         started = subprocess.run(base + ['up', '-d', '--quiet-pull'], env=env, capture_output=True, text=True)
         if started.returncode:
             return False, f'docker compose up failed\n\n{started.stderr[-3000:]}\n{logs()}'
@@ -198,19 +219,23 @@ def boot(app, timeout=300):
                                  container], capture_output=True, text=True).stdout.split()
             if ip:
                 url = f'http://{ip[0]}:{proxy["APP_PORT"]}/'
+                conn = http.client.HTTPConnection(ip[0], int(proxy['APP_PORT']), timeout=10)
                 try:
-                    with urllib.request.urlopen(url, timeout=10) as response:
+                    conn.request('GET', '/')
+                    response = conn.getresponse()
+                    if response.status < 500:
                         return True, f'{url} answered HTTP {response.status}'
-                except urllib.error.HTTPError as error:
-                    if error.code < 500:
-                        return True, f'{url} answered HTTP {error.code}'
-                    last = f'HTTP {error.code}'
-                except (urllib.error.URLError, OSError) as error:
-                    last = str(getattr(error, 'reason', error))
+                    last = f'HTTP {response.status}'
+                except (http.client.HTTPException, OSError) as error:
+                    last = str(error)
+                finally:
+                    conn.close()
             time.sleep(5)
         return False, f'{container}:{proxy["APP_PORT"]} did not answer within {timeout}s ({last})\n\n{logs()}'
     finally:
-        subprocess.run(base + ['down', '-v', '--timeout', '30'], env=env, capture_output=True)
+        if base is not None:
+            subprocess.run(base + ['down', '-v', '--timeout', '30'], env=env, capture_output=True)
+        shutil.rmtree(workdir, ignore_errors=True)
 
 
 def changed_apps(base_ref):
@@ -222,20 +247,28 @@ def changed_apps(base_ref):
 
 def check_app(app, config, do_boot):
     settings = config['apps'].get(app, {})
+    amd64_only = settings.get('amd64_only')
+    ignore = tuple(settings.get('scan_ignore', ()))
     images = {name: svc['image'] for name, svc in
               yaml.safe_load((ROOT / app / 'docker-compose.yml').read_text())['services'].items() if 'image' in svc}
     lines, ok = [f'### {app}', ''], True
+    cache = {}
     for service, ref in images.items():
         short = ref.split('@')[0]
-        found, missing = check_platforms(ref, settings.get('amd64_only'))
+        if ref not in cache:
+            reg, repo, _, digest = registry.parse_ref(ref)
+            _, index = registry.manifest(reg, repo, digest)
+            found, missing = check_platforms(ref, amd64_only, index=index)
+            bad = None if (missing or amd64_only) else scan_image(ref, ignore, index=index)
+            cache[ref] = (found, missing, bad)
+        found, missing, bad = cache[ref]
         if missing:
             ok = False
             lines.append(f'- ❌ `{service}` `{short}`: missing {", ".join(sorted(missing))} (has {", ".join(sorted(found))})')
             continue
-        if settings.get('amd64_only'):
+        if amd64_only:
             lines.append(f'- ✅ `{service}` `{short}`: AMD64 (this app is AMD64 only; ARM64 scan skipped)')
             continue
-        bad = scan_image(ref, settings.get('scan_ignore', ()))
         if bad:
             ok = False
             lines.append(f'- ❌ `{service}` `{short}`: {len(bad)} ARM64 file(s) cannot load with 16 KB pages (Raspberry Pi 5):')

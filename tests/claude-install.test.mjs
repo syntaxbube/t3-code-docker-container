@@ -77,3 +77,18 @@ test('install failure is non-fatal', async t => {
   const exec = async () => { throw new Error('network down'); };
   assert.equal(await ensureClaudeCode({ env: { T3_CLAUDE_CODE_VERSION: '1.2.3' }, prefix, exec, log: quiet }), 'failed');
 });
+
+test('mkdtemp failure is non-fatal and returns failed', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'claude-badtmp-'));
+  const badTmp = join(dir, 'not-a-dir');
+  await writeFile(badTmp, '');
+  const previousTmpdir = process.env.TMPDIR;
+  process.env.TMPDIR = badTmp;
+  t.after(async () => {
+    if (previousTmpdir === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = previousTmpdir;
+    await rm(dir, { recursive: true, force: true });
+  });
+  const exec = async () => assert.fail('must not run npm when mkdtemp fails');
+  assert.equal(await ensureClaudeCode({ env: { T3_CLAUDE_CODE_VERSION: '1.2.3' }, prefix: join(dir, 'prefix'), exec, log: quiet }), 'failed');
+});

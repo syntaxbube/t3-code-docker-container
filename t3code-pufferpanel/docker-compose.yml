@@ -25,6 +25,7 @@ services:
         # Create the Umbrel admin account on first start; this fails harmlessly once it exists.
         /pufferpanel/bin/pufferpanel user add --name umbrel --email umbrel@example.com \
           --password "$$APP_PASSWORD" --admin >/dev/null 2>&1 || true
+        unset APP_PASSWORD
         exec /pufferpanel/bin/pufferpanel run
   # Game servers are sibling containers the panel creates, so stopping the app does not stop
   # them. This service stops this app's server containers when Umbrel stops the app. It

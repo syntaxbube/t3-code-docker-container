@@ -25,6 +25,7 @@ cleanup() {
   fi
   docker rm -f "$NAME-web" "$NAME-worker" >/dev/null 2>&1 || true
   docker network rm "$NAME" >/dev/null 2>&1 || true
+  sudo rm -rf "$WORK" >/dev/null 2>&1 || rm -rf "$WORK" >/dev/null 2>&1 || true
   exit "$status"
 }
 trap cleanup EXIT

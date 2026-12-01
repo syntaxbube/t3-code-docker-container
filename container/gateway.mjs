@@ -62,6 +62,10 @@ export function createGateway({ password, upstreamPort = 3773, mint, connectHand
       }
       try {
         const body = await readBody(req, 4096);
+        if (failures.isBlocked()) {
+          res.writeHead(429);
+          return res.end('Try again in a moment.');
+        }
         const supplied = new URLSearchParams(body).get('password') ?? '';
         if (!verifyPassword(supplied)) {
           failures.recordFailure();

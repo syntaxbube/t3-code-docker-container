@@ -52,8 +52,20 @@ jobs:
         run: |
           python3 scripts/update_apps.py apply "$APP" --summary /tmp/summary.json
           if [ ! -f /tmp/summary.json ]; then echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          TITLE=$(python3 -c 'import json; print(json.load(open("/tmp/summary.json"))["title"])')
+          # The new image tags identify the update. A pull request carrying the same marker that was
+          # closed without merging means this exact update was declined.
+          MARKER="<!-- update-apps: $(python3 -c 'import json; print(json.load(open("/tmp/summary.json"))["key"])') -->"
+          declined=$(MARKER="$MARKER" gh pr list --head "update-apps/$APP" --state closed --json body,mergedAt \
+            --jq '[.[] | select(.mergedAt == null and (.body | contains(env.MARKER)))] | length')
+          if [ "$declined" != 0 ]; then
+            echo "Skipping $TITLE: a pull request for it was closed without merging." >> "$GITHUB_STEP_SUMMARY"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "title=$(python3 -c 'import json; print(json.load(open("/tmp/summary.json"))["title"])')" >> "$GITHUB_OUTPUT"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+          echo "marker=$MARKER" >> "$GITHUB_OUTPUT"
       - if: steps.apply.outputs.changed == 'true'
         run: python3 scripts/validate.py
       - name: Check the new images
@@ -65,19 +77,11 @@ jobs:
         if: steps.apply.outputs.changed == 'true'
         env:
           TITLE: ${{ steps.apply.outputs.title }}
+          MARKER: ${{ steps.apply.outputs.marker }}
           CHECKS: ${{ steps.checks.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           BRANCH="update-apps/$APP"
-          # The new image tags identify the update. A pull request carrying the same marker that was
-          # closed without merging means this exact update was declined.
-          MARKER="<!-- update-apps: $(python3 -c 'import json; print(json.load(open("/tmp/summary.json"))["key"])') -->"
-          declined=$(MARKER="$MARKER" gh pr list --head "$BRANCH" --state closed --json body,mergedAt \
-            --jq '[.[] | select(.mergedAt == null and (.body | contains(env.MARKER)))] | length')
-          if [ "$declined" != 0 ]; then
-            echo "Skipping $TITLE: a pull request for it was closed without merging." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
           {
             echo "Automated update from the [Update apps workflow]($RUN_URL)."
             echo

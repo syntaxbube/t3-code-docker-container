@@ -4,6 +4,7 @@
   update_apps.py apply APP [--summary FILE]     re-pin APP's images and bump its manifest
 """
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 import re
@@ -121,32 +122,43 @@ def apply(app, config, list_tags=registry.list_tags, resolve=registry.manifest, 
         return None
     compose_path, manifest_path = root / app / 'docker-compose.yml', root / app / 'umbrel-app.yml'
     compose, manifest_text = compose_path.read_text(), manifest_path.read_text()
+    counts = Counter(old_ref for _, old_ref, _ in updates)
+    for old_ref, expected in counts.items():
+        if compose.count(f'image: {old_ref}\n') != expected:
+            service = next(s for s, ref, _ in updates if ref == old_ref)
+            raise ValueError(f'{app}/{service}: image line not found {expected} time(s)')
     manifest = yaml.safe_load(manifest_text)
+    resolved = {}
     primary_version, lines = None, []
     for service, old_ref, new_tag in updates:
-        reg, repo, _, _ = registry.parse_ref(old_ref)
-        digest, _ = resolve(reg, repo, new_tag)
-        new_ref = f'{image_name(old_ref)}:{new_tag}@{digest}'
-        if compose.count(f'image: {old_ref}\n') != 1:
-            raise ValueError(f'{app}/{service}: image line not found exactly once')
-        compose = compose.replace(f'image: {old_ref}\n', f'image: {new_ref}\n')
+        if old_ref not in resolved:
+            reg, repo, _, _ = registry.parse_ref(old_ref)
+            digest, _ = resolve(reg, repo, new_tag)
+            resolved[old_ref] = f'{image_name(old_ref)}:{new_tag}@{digest}'
         rule = config['images'][image_name(old_ref)]
         if service == settings['primary']:
             primary_version = tag_version(rule, new_tag)
         lines.append((service, image_name(old_ref), image_tag(old_ref), new_tag))
+    for old_ref, new_ref in resolved.items():
+        compose = compose.replace(f'image: {old_ref}\n', f'image: {new_ref}\n')
     version = bump_version(str(manifest['version']), primary_version)
     if primary_version:
         notes = [f'Updated {manifest["name"]} to {primary_version}.']
     else:
         notes = [f'Updated the bundled images of {manifest["name"]}.']
-    notes += [f'{name} {old} to {new}.' for service, name, old, new in lines if service != settings['primary']]
+    primary_image = next((name for service, name, _, _ in lines if service == settings['primary']), None)
+    seen_notes = {primary_image}
+    for _, name, old, new in lines:
+        if name not in seen_notes:
+            seen_notes.add(name)
+            notes.append(f'{name} {old} to {new}.')
     compose_path.write_text(compose)
     manifest_path.write_text(replace_manifest(manifest_text, version, notes))
     table = '\n'.join(f'| `{service}` | `{name}` | `{old}` | `{new}` |' for service, name, old, new in lines)
     return {
         # Identifies this exact update; a declined pull request is matched by it, not by the title,
         # which stays the same when only a database or sidecar moves on to another release.
-        'key': ' '.join(sorted(f'{name}:{new}' for _, name, _, new in lines)),
+        'key': ' '.join(sorted({f'{name}:{new}' for _, name, _, new in lines})),
         'app': app, 'name': manifest['name'], 'version': version,
         'title': f'Update {manifest["name"]} to {version}',
         'body': f'| Service | Image | From | To |\n| --- | --- | --- | --- |\n{table}\n',
