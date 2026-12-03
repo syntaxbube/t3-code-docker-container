@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: ai
 name: Paperclip
-version: "2026.1117.0-umbrel.3"
+version: "2026.1202.0-umbrel.1"
 tagline: A team of AI agents, with a database that runs on Raspberry Pi 5
 icon: https://raw.githubusercontent.com/paperclipai/paperclip/v2026.1117.0/ui/public/android-chrome-512x512.png
 requiresHttps: true
@@ -37,8 +37,7 @@ description: >-
 
   Requires umbrelOS 2.0 or later, because Paperclip's setup needs HTTPS.
 releaseNotes: >-
-  Updated the bundled images of Paperclip.
-  postgres 18.1-alpine to 18.7-alpine.
+  Updated Paperclip to 2026.1202.0.
 developer: "Paperclip Labs, Inc. (upstream); packaged by syntaxbube"
 website: https://paperclip.ing/
 dependencies: []
