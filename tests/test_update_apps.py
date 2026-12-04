@@ -73,6 +73,19 @@ class ApplyTests(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root)
         shutil.copytree(ROOT / 't3code-paperclip', self.root / 't3code-paperclip')
+        # Pin the copy to fixed old versions, so the tests don't break when the real app is updated.
+        self.pin('server', 'ghcr.io/paperclipai/paperclip:2026.1117.0@sha256:' + 'a' * 64)
+        self.pin('db', 'postgres:18.1-alpine@sha256:' + 'a' * 64)
+        manifest = self.root / 't3code-paperclip/umbrel-app.yml'
+        current = yaml.safe_load(manifest.read_text())['version']
+        manifest.write_text(manifest.read_text().replace(f'"{current}"', '"2026.1117.0-umbrel.1"', 1))
+
+    def pin(self, service, ref):
+        compose = self.root / 't3code-paperclip/docker-compose.yml'
+        current = updater.services('t3code-paperclip', self.root)[service]
+        text = compose.read_text()
+        self.assertEqual(text.count(f'image: {current}'), 1, service)
+        compose.write_text(text.replace(f'image: {current}', f'image: {ref}'))
 
     def run_apply(self, tags):
         return updater.apply('t3code-paperclip', CONFIG, list_tags=lambda reg, repo: tags[repo],
