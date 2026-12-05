@@ -242,6 +242,13 @@ def changed_apps(base_ref):
     names = subprocess.run(['git', 'diff', '--name-only', f'{base_ref}...HEAD'], cwd=ROOT,
                            capture_output=True, text=True, check=True).stdout.split()
     apps = {name.split('/', 1)[0] for name in names if name.startswith('t3code-') and '/' in name}
+    if CONFIG.relative_to(ROOT).as_posix() in names:
+        # The checks read only apps.<id>; image tag rules matter to the updater alone.
+        base = subprocess.run(['git', 'show', f'{base_ref}:{CONFIG.relative_to(ROOT).as_posix()}'], cwd=ROOT,
+                              capture_output=True, text=True)
+        old = (yaml.safe_load(base.stdout) or {}).get('apps', {}) if base.returncode == 0 else {}
+        new = yaml.safe_load(CONFIG.read_text())['apps']
+        apps |= {app for app in old.keys() | new.keys() if old.get(app) != new.get(app)}
     return sorted(app for app in apps if app != 't3code-t3-code' and (ROOT / app / 'docker-compose.yml').exists())
 
 
