@@ -1,0 +1,36 @@
+manifestVersion: 1
+id: t3code-immichframe
+category: media
+name: ImmichFrame
+version: "1.0.40.0-umbrel.1"
+tagline: Turn a tablet or old screen into a photo frame for your Immich library
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/immich-frame.svg
+description: >-
+  ImmichFrame shows a slideshow of photos from your Immich server on any screen
+  with a browser: a tablet, a TV, an old e-reader or the ImmichFrame apps. Pick
+  albums, people, tags or memories, and add a clock, the weather and calendars.
+
+
+  Open /admin on this app and sign in with the password shown in this app's
+  details on Umbrel. Add your Immich server's address (for Immich on this
+  Umbrel, http://umbrel.local:2283) and an API key created in Immich under
+  Account Settings → API Keys.
+
+
+  Umbrel's login is not added in front of the frame, so frame devices can
+  connect directly. Anyone on your network can then view the slideshow: set an
+  Authentication Secret in /admin to require it on every device.
+releaseNotes: >-
+  Initial release.
+developer: "ImmichFrame (upstream); packaged by syntaxbube"
+website: https://immichframe.dev
+dependencies: []
+repo: https://github.com/immichFrame/ImmichFrame
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8867
+gallery: []
+path: ""
+defaultPassword: "$APP_PASSWORD"
+deterministicPassword: true
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container
