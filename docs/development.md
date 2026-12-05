@@ -30,7 +30,7 @@ The workflow uses the built-in `GITHUB_TOKEN` for repository reads and package p
 
 ## Other apps: updates and image checks
 
-Every app except T3 Code runs its developer's image unchanged, pinned by tag and digest. Nothing is built here, so CI does two things for these apps. Anysub is the one exception, covered below.
+Every app except T3 Code runs its developer's image unchanged, pinned by tag and digest; Pelican Panel's container edits a few of the image's files when it starts. Nothing is built here, so CI does two things for these apps. Anysub is the one exception, covered below.
 
 **[Update apps](../.github/workflows/update-apps.yml)** runs daily at 04:41 UTC, or from **Actions → Update apps → Run workflow**. For each app it looks for a newer stable tag of every image, using the rules in [`scripts/app-updates.yml`](../scripts/app-updates.yml):
 
@@ -39,6 +39,7 @@ Every app except T3 Code runs its developer's image unchanged, pinned by tag and
 - **Only a database or sidecar changed:** the `-umbrel.N` revision goes up by one.
 - **Pull requests:** each app with an update gets one pull request on an `update-apps/<app>` branch. It contains the new tags pinned by digest, release notes and the image check results. If the checks fail, the pull request is a draft. Closing a pull request without merging declines that update, and the workflow won't reopen it.
 - **Valheim:** its image is only tagged by commit, so it's updated by hand.
+- **Pelican Panel:** upstream only publishes release candidates (`v1.0.0-rc.N`), which the tag rules can't order, so the whole app, including its Docker CLI sidecar, is updated by hand. When you bump it, boot it: its panel edits a few upstream PHP files at startup so it works by IP address (see the comment in its `docker-compose.yml`), and stops with `Cannot patch` if upstream changed those lines.
 
 **[App images](../.github/workflows/app-images.yml)** runs on pull requests that change an app, the checks themselves, or the rules. You can also run it by hand for some or all apps. For each image it checks that:
 

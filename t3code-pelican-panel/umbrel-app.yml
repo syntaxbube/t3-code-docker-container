@@ -1,0 +1,47 @@
+manifestVersion: 1
+id: t3code-pelican-panel
+category: media
+name: Pelican Panel
+version: "1.0.0-rc.4-umbrel.1"
+tagline: Host Minecraft, Terraria, Valheim and other game servers from one panel
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/pelican-panel.svg
+description: >-
+  Pelican is a game server panel, the successor of Pterodactyl. Create servers
+  for Minecraft, Terraria, Valheim, Rust, ARK and hundreds of other games, then
+  manage each one's console, files, backups, schedules and users from your
+  browser.
+
+
+  Everything is set up for you: the panel, the Wings daemon that runs the game
+  servers, an admin account, a node for this Umbrel with ports 25565-25599, and
+  the game eggs. Open the app, sign in with the username and password shown in
+  this app's details on Umbrel, and create a server under Admin → Servers.
+
+
+  Open the panel by umbrel.local or by your Umbrel's IP address; the console,
+  file manager and the game and SFTP addresses it shows use the same address.
+  Game servers listen on the ports you
+  give them; forward those on your router to let friends join from the internet.
+  SFTP for server files is on port 8870. Many SteamCMD games only run on x86-64
+  Umbrels.
+
+
+  Each game server runs in its own container next to the panel, so Wings needs
+  access to the Docker daemon. That access is equivalent to root on your
+  Umbrel; only give admin accounts to people you trust. Stopping the app stops
+  its game servers. Delete servers in the panel before uninstalling this app.
+releaseNotes: >-
+  Initial release.
+developer: "Pelican (upstream); packaged by syntaxbube"
+website: https://pelican.dev
+dependencies: []
+repo: https://github.com/pelican-dev/panel
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8868
+gallery: []
+path: ""
+defaultUsername: "umbrel"
+defaultPassword: "$APP_PASSWORD"
+deterministicPassword: true
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container
