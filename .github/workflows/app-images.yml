@@ -42,10 +42,10 @@ jobs:
             python3 -c 'import json, yaml; print(json.dumps(sorted(yaml.safe_load(open("scripts/app-updates.yml"))["apps"])))'
           }
           checker_changed() {
-            git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE '^(scripts/(check_images\.py|registry\.py|app-updates\.yml)|\.github/workflows/app-images\.yml)$'
+            git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE '^(scripts/(check_images\.py|registry\.py)|\.github/workflows/app-images\.yml)$'
           }
           if [ "$EVENT" = pull_request ] && checker_changed; then
-            apps=$(all_apps)  # a change to the checks re-checks every app
+            apps=$(all_apps)  # a change to the checks re-checks every app; app-updates.yml re-checks the apps it changed
           elif [ "$EVENT" = pull_request ]; then
             apps=$(python3 scripts/check_images.py --changed "origin/$BASE_REF" --list)
           elif [ -n "$INPUT_APPS" ]; then
