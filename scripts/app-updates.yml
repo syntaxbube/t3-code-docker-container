@@ -27,6 +27,7 @@ images:
   gristlabs/grist: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   lscr.io/linuxserver/healthchecks: {tags: '(?P<version>\d+\.\d+\.\d{1,3})'}
   ghcr.io/gethomepage/homepage: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
+  ghcr.io/immichframe/immichframe: {tags: 'v(?P<version>\d+\.\d+\.\d+\.\d+)'}
   ghcr.io/syntaxbube/anysub: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   ghcr.io/syntaxbube/anysub-worker: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   cyfershepard/jellystat: {tags: '(?P<version>\d+\.\d+\.\d+)'}
@@ -56,6 +57,7 @@ apps:
   t3code-grist: {primary: web}
   t3code-healthchecks: {primary: web}
   t3code-homepage: {primary: web}
+  t3code-immichframe: {primary: web}
   t3code-jellystat: {primary: web}
   t3code-joplin-server: {primary: web}
   t3code-kavita: {primary: web}
