@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-gotify
 category: automation
 name: Gotify
-version: "3.1.1-umbrel.1"
+version: "3.2.0-umbrel.1"
 tagline: Send and receive push notifications from your own server
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/gotify.svg
 description: >-
@@ -15,7 +15,7 @@ description: >-
   Gotify uses its own login, so Umbrel's login is not added in front of it and
   apps and phones can connect directly.
 releaseNotes: >-
-  Initial release.
+  Updated Gotify to 3.2.0.
 developer: "Gotify (upstream); packaged by syntaxbube"
 website: https://gotify.net
 dependencies: []
