@@ -33,15 +33,15 @@ EOF
 
 FROM fetch AS t3
 ARG TARGETARCH
-ARG T3_VERSION=0.1.13
+ARG T3_VERSION=0.1.14
 # Keep the entire upstream runtime tree (client assets and native modules included).
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) arch=x64; checksum=64e0f8446d3f618b157d4e5a0a6808ab3c8bf1a1b3e44eab3100e554be05e5d7 ;; \
-      arm64) arch=arm64; checksum=c553c17db07030d032808989427db5022bf04027ebcec2218c69fb1a5fa1377f ;; \
+      amd64) arch=x64; checksum=fa7dac81fc43fe23a0fca9aff1dfbbd3aee1c34de8081a5c3055246153ced0d2 ;; \
+      arm64) arch=arm64; checksum=33044030a98677fd09fc47eb2ad01eea166c53416be25fe46269c97fe27c82af ;; \
       *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
-    test "$T3_VERSION" = 0.1.13; \
+    test "$T3_VERSION" = 0.1.14; \
     node /fetch.js "https://github.com/pingdotgg/t3code/releases/download/v${T3_VERSION}/t3-${T3_VERSION}-linux-${arch}.tar.gz" /tmp/t3.tar.gz "$checksum"; \
     mkdir -p /out/opt/t3 /out/usr/local/bin; \
     tar -xzf /tmp/t3.tar.gz -C /out/opt/t3 --strip-components=1; \
