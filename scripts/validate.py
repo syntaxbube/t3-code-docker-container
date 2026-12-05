@@ -6,7 +6,7 @@ import yaml
 root = Path(__file__).resolve().parents[1]
 store = yaml.safe_load((root / 'umbrel-app-store.yml').read_text())
 app_dirs = sorted(p.parent for p in root.glob('*/umbrel-app.yml'))
-assert len(app_dirs) == 26, [p.name for p in app_dirs]
+assert len(app_dirs) == 27, [p.name for p in app_dirs]
 
 # Host access beyond the app's own data folder is opt-in per app, so a new grant is a visible change.
 # Mounting the Docker socket with :ro does not stop writes on Linux; it is still root-equivalent.
@@ -16,6 +16,8 @@ DOWNLOADS = '${UMBREL_ROOT}/data/storage/downloads'
 EXTRA_ACCESS = {
     't3code-minecraft-server-manager': {'panel': {'volumes': [DOCKER_SOCKET]}, 'shutdown': {'volumes': [DOCKER_SOCKET]}},
     't3code-pufferpanel': {'panel': {'volumes': [DOCKER_SOCKET]}, 'shutdown': {'volumes': [DOCKER_SOCKET]}},
+    't3code-pelican-panel': {'wings': {'volumes': [DOCKER_SOCKET], 'ports': ['8869:8869', '8870:8870']},
+                             'shutdown': {'volumes': [DOCKER_SOCKET]}},
     't3code-dozzle': {'web': {'volumes': [DOCKER_SOCKET_RO]}},
     't3code-beszel': {'agent': {'volumes': [DOCKER_SOCKET_RO], 'network_mode': 'host'}},
     't3code-dashdot': {'web': {'volumes': ['/:/mnt/host:ro'], 'privileged': True}},
@@ -94,13 +96,18 @@ assert panel['environment']['TRUST_PROXY'] == '1'
 assert (root / app_id / 'data/.gitkeep').exists()
 
 # Game panels run servers as sibling containers, so a sidecar must stop them when the app stops.
-for app_id, label, data_dir in [
-    ('t3code-minecraft-server-manager', 'msm.id', '${APP_DATA_DIR}/data'),
-    ('t3code-pufferpanel', 'pufferpanel.server', '${APP_DATA_DIR}/data/lib'),
+# Compose stops a service before the services it depends on. MSM and PufferPanel stop the sidecar
+# first, so the panel records clean stops; Pelican stops Wings first, so it doesn't restart them.
+for app_id, label, data_dir, (stops_first, stops_after) in [
+    ('t3code-minecraft-server-manager', 'msm.id', '${APP_DATA_DIR}/data', ('shutdown', 'panel')),
+    ('t3code-pufferpanel', 'pufferpanel.server', '${APP_DATA_DIR}/data/lib', ('shutdown', 'panel')),
+    ('t3code-pelican-panel', 'Service=Pelican', '${APP_DATA_DIR}/data/wings/volumes', ('wings', 'shutdown')),
 ]:
-    shutdown = yaml.safe_load((root / app_id / 'docker-compose.yml').read_text())['services']['shutdown']
+    services = yaml.safe_load((root / app_id / 'docker-compose.yml').read_text())['services']
+    shutdown = services['shutdown']
     assert re.fullmatch(r'docker:[\d.]+-cli@sha256:[0-9a-f]{64}', shutdown['image'])
-    assert shutdown['depends_on'] == ['panel'] and shutdown['environment']['DATA_DIR_HOST'] == data_dir
+    assert stops_after in services[stops_first]['depends_on'], app_id
+    assert shutdown['environment']['DATA_DIR_HOST'] == data_dir
     assert shutdown['volumes'] == [DOCKER_SOCKET]
     script = shutdown['command'][0]
     assert 'trap stop_servers TERM' in script and 'docker stop' in script

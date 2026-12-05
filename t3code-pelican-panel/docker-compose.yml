@@ -1,0 +1,246 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-pelican-panel_panel_1
+      APP_PORT: 80
+  panel:
+    image: &panel-image ghcr.io/pelican/panel:v1.0.0-rc.4@sha256:d29ba122d848b677785bf420da24c63eb7cf345faed8bd5f56e2769b7807d936
+    # Umbrel's data folders belong to UID 1000; the image's app files are writable by group www-data (82).
+    user: "1000:82"
+    restart: on-failure
+    environment: &panel-env
+      APP_URL: http://${DEVICE_DOMAIN_NAME}:8868
+      APP_ENV: production
+      APP_DEBUG: "false"
+      # Skips the web installer; the setup service below does its work.
+      APP_INSTALLED: "true"
+      DB_CONNECTION: sqlite
+      BEHIND_PROXY: "true"
+      MAIL_MAILER: log
+      XDG_DATA_HOME: /pelican-data
+      XDG_CONFIG_HOME: /tmp
+    networks:
+      - default
+      - pelican
+    volumes:
+      - ${APP_DATA_DIR}/data/panel:/pelican-data
+      - ${APP_DATA_DIR}/data/plugins:/var/www/html/plugins
+    # Pelican builds every link from APP_URL and shows this Umbrel's node, game and SFTP addresses by
+    # its fixed name, so opening it by IP breaks the panel and the console. These edits make them use
+    # the address the browser used. The panel itself still reaches Wings by the node's name, which
+    # resolves to Wings on the app's network. Runs after the image's entrypoint and before PHP
+    # starts; fails if upstream code changed.
+    command:
+      - /bin/ash
+      - -c
+      - |
+        cat > /tmp/patch.php <<'PHP'
+        <?php
+        function patch(string $$file, string $$from, string $$to): void {
+            $$code = file_get_contents($$file);
+            if (str_contains($$code, $$to) && !str_contains($$code, $$from)) return;
+            if (substr_count($$code, $$from) !== 1) { fwrite(STDERR, "Cannot patch $$file\n"); exit(1); }
+            file_put_contents($$file, str_replace($$from, $$to, $$code));
+        }
+        // PHP that yields the browser's address in web requests when $$name holds this Umbrel's name.
+        function browserHost(string $$name): string {
+            return "(!app()->runningInConsole() && $$name === parse_url(config('app.url'), PHP_URL_HOST) ? request()->getHost() : $$name)";
+        }
+        $$app = '/var/www/html/app';
+        patch("$$app/Providers/AppServiceProvider.php", "URL::useOrigin(\$$appUrl);\n", '');
+        patch("$$app/Providers/AppServiceProvider.php", "URL::useAssetOrigin(\$$appUrl);\n", '');
+        patch("$$app/Providers/AppServiceProvider.php",
+            '->baseUrl($$node->getConnectionAddress())',
+            '->baseUrl("$$node->scheme://$$node->fqdn:$$node->daemon_connect")');
+        patch("$$app/Models/Node.php",
+            'return "$$this->scheme://$$this->fqdn:$$this->daemon_connect";',
+            'return "$$this->scheme://" . ' . browserHost('$$this->fqdn') . ' . ":$$this->daemon_connect";');
+        patch("$$app/Models/Allocation.php",
+            'return (is_null($$this->ip_alias)) ? $$this->ip : $$this->ip_alias;',
+            'return (is_null($$this->ip_alias)) ? $$this->ip : ' . browserHost('$$this->ip_alias') . ';');
+        patch("$$app/Models/Server.php",
+            '$$fqdn = $$this->node->daemon_sftp_alias ?? $$this->node->fqdn;',
+            '$$fqdn = $$this->node->daemon_sftp_alias ?? ' . browserHost('$$this->node->fqdn') . ';');
+        patch("$$app/Data/Api/Client/ServerData.php",
+            "'ip' => \$$model->node->fqdn,",
+            "'ip' => " . browserHost('$$model->node->fqdn') . ',');
+        patch("$$app/Data/Api/Client/AllocationData.php",
+            'ip_alias: $$model->ip_alias,',
+            'ip_alias: ' . browserHost('$$model->ip_alias') . ',');
+        PHP
+        # The entrypoint also pins assets to APP_URL behind a proxy.
+        unset ASSET_URL
+        php /tmp/patch.php && exec supervisord -n -c /etc/supervisord.conf
+  # Does what the web installer and the node wizard would: creates the admin account, a node for this
+  # Umbrel with game ports, imports the game eggs, and writes Wings' config. Runs on every start, and
+  # only creates what is missing.
+  setup:
+    image: *panel-image
+    user: "1000:82"
+    restart: on-failure
+    depends_on:
+      panel:
+        condition: service_healthy
+    environment:
+      <<: *panel-env
+      APP_PASSWORD: ${APP_PASSWORD}
+      DEVICE_DOMAIN_NAME: ${DEVICE_DOMAIN_NAME}
+      WINGS_DIR: ${APP_DATA_DIR}/data/wings
+    volumes:
+      - ${APP_DATA_DIR}/data/panel:/pelican-data
+      - ${APP_DATA_DIR}/data/plugins:/var/www/html/plugins
+      - ${APP_DATA_DIR}/data/wings:/wings
+    entrypoint: ["/bin/ash", "-c"]
+    command:
+      - |
+        cat > /tmp/setup.php <<'PHP'
+        <?php
+        require '/var/www/html/vendor/autoload.php';
+        $$app = require '/var/www/html/bootstrap/app.php';
+        $$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+        use App\Jobs\InstallEgg;
+        use App\Models\Allocation;
+        use App\Models\Egg;
+        use App\Models\Node;
+        use App\Models\User;
+        use App\Services\Allocations\AssignmentService;
+        use App\Services\Users\UserCreationService;
+        use Illuminate\Support\Facades\Artisan;
+        use Illuminate\Support\Facades\DB;
+        use Illuminate\Support\Facades\Http;
+        use Symfony\Component\Yaml\Yaml;
+
+        $$domain = getenv('DEVICE_DOMAIN_NAME');
+        $$wingsDir = getenv('WINGS_DIR');
+        Artisan::call('db:seed', ['--force' => true]);
+
+        if (!User::query()->where('username', 'umbrel')->exists()) {
+            app(UserCreationService::class)->handle([
+                'email' => 'umbrel@example.com', 'username' => 'umbrel',
+                'password' => getenv('APP_PASSWORD'), 'root_admin' => true,
+            ]);
+            echo "Created the admin account.\n";
+        }
+
+        // A renamed Umbrel gets a new name: move this Umbrel's node and game addresses to it.
+        $$previous = @file_get_contents('/pelican-data/umbrel-domain') ?: $$domain;
+        if ($$previous !== $$domain) {
+            Node::query()->where('fqdn', $$previous)->update(['fqdn' => $$domain]);
+            Allocation::query()->where('ip_alias', $$previous)->update(['ip_alias' => $$domain]);
+            echo "Moved the node from $$previous to $$domain.\n";
+        }
+        file_put_contents('/pelican-data/umbrel-domain', $$domain);
+
+        if (!Node::query()->exists()) {
+            DB::transaction(function () use ($$domain, $$wingsDir) {
+                $$node = Node::create([
+                    'name' => 'Umbrel', 'description' => 'This Umbrel', 'public' => true,
+                    'fqdn' => $$domain, 'scheme' => 'http', 'behind_proxy' => false, 'maintenance_mode' => false,
+                    'memory' => 0, 'memory_overallocate' => -1, 'disk' => 0, 'disk_overallocate' => -1,
+                    'cpu' => 0, 'cpu_overallocate' => -1, 'upload_size' => 1024,
+                    'daemon_listen' => 8869, 'daemon_connect' => 8869, 'daemon_sftp' => 8870,
+                    'daemon_base' => "$$wingsDir/volumes",
+                    // Browsers reach Wings on another port than the panel, and from any address of this Umbrel.
+                    'daemon_config' => ['allowed_origins' => ['*']],
+                ]);
+                app(AssignmentService::class)->handle($$node, [
+                    'allocation_ip' => '0.0.0.0', 'allocation_alias' => $$domain, 'allocation_ports' => ['25565-25599'],
+                ]);
+            });
+            echo "Created the node with ports 25565-25599.\n";
+        }
+
+        // Retried on every start until eggs exist, e.g. when the first start had no internet.
+        if (!Egg::query()->exists()) {
+            try {
+                $$index = Http::timeout(30)->get(config('panel.cdn.egg_index_url'))->throw()->json();
+                foreach ($$index['nests'] as $$nest) {
+                    if (in_array($$nest['nest_type'], ['Minecraft', 'Games Standalone', 'Games Steamcmd'])) {
+                        foreach ($$nest['Eggs'] as $$egg) {
+                            InstallEgg::dispatch($$egg['download_url']);
+                        }
+                    }
+                }
+                echo "Queued the game eggs for import.\n";
+            } catch (Throwable $$e) {
+                echo "Could not load the egg index, will retry on the next start: {$$e->getMessage()}\n";
+            }
+        }
+
+        // Wings runs in a container but starts game servers on the host, so every folder it shares with
+        // them must have the same path on the host and in Wings: all of them live in $$wingsDir.
+        $$config = Node::query()->orderBy('id')->first()->getConfiguration();
+        $$config['remote'] = 'http://t3code-pelican-panel_panel_1';
+        $$config['system'] = array_replace_recursive($$config['system'], [
+            'root_directory' => $$wingsDir, 'data' => "$$wingsDir/volumes", 'log_directory' => "$$wingsDir/logs",
+            'archive_directory' => "$$wingsDir/archives", 'backup_directory' => "$$wingsDir/backups",
+            'tmp_directory' => "$$wingsDir/tmp", 'user' => ['passwd' => ['directory' => "$$wingsDir/etc"]],
+            'machine_id' => ['directory' => "$$wingsDir/machine-id"],
+        ]);
+        // Wings rewrites this file as root, so replace it instead of writing into it.
+        file_put_contents('/wings/config.yml.new', Yaml::dump($$config, 8, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE));
+        rename('/wings/config.yml.new', '/wings/config.yml');
+        echo "Wrote the Wings config.\n";
+        PHP
+        exec php /tmp/setup.php
+  wings:
+    image: ghcr.io/pelican/wings:v1.0.0-rc.4@sha256:f3b76eb36567e276aa551264938e62e36ce754fba884cd08271b272711d442fc
+    restart: on-failure
+    # Stopping the app stops Wings before the shutdown service, so Wings doesn't restart the servers
+    # it sees stopping. Servers that were running start again with the app.
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      shutdown:
+        condition: service_started
+    ports:
+      - "8869:8869"
+      - "8870:8870"
+    networks:
+      default:
+      # The panel reaches Wings at the node address browsers use (umbrel.local:8869). Only on this
+      # app's own network, so the name keeps its meaning for other apps.
+      pelican:
+        aliases:
+          - ${DEVICE_DOMAIN_NAME}
+    environment:
+      TZ: UTC
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${APP_DATA_DIR}/data/wings:${APP_DATA_DIR}/data/wings
+    command: ["/usr/bin/wings", "--config", "${APP_DATA_DIR}/data/wings/config.yml"]
+  # Game servers are sibling containers Wings creates, so stopping the app does not stop them. This
+  # service stops this app's servers when Umbrel stops the app.
+  shutdown:
+    image: docker:29.10.1-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25
+    restart: on-failure
+    stop_grace_period: 2m
+    environment:
+      DATA_DIR_HOST: ${APP_DATA_DIR}/data/wings/volumes
+      SERVER_LABEL: Service=Pelican
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        stop_servers() {
+          ids=""
+          for id in $$(docker ps -q --filter label=$$SERVER_LABEL); do
+            srcs=$$(docker inspect --format '{{range .Mounts}}{{.Source}} {{end}}' "$$id")
+            for src in $$srcs; do
+              case "$$src" in "$$DATA_DIR_HOST"/*) ids="$$ids $$id"; break ;; esac
+            done
+          done
+          if [ -n "$$ids" ]; then
+            echo "Stopping game servers:$$ids"
+            docker stop --time 90 $$ids >/dev/null
+          fi
+          exit 0
+        }
+        trap stop_servers TERM INT
+        echo "Waiting to stop game servers when the app stops."
+        while :; do sleep 3600 & wait $$!; done
+networks:
+  pelican:

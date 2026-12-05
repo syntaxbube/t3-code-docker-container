@@ -69,6 +69,8 @@ apps:
     # Paperclip's embedded PostgreSQL can't load on 16 KB page kernels (paperclipai/paperclip#15250).
     # This package uses a separate Postgres container through DATABASE_URL, so those files never load.
     scan_ignore: ['app/node_modules/.pnpm/@embedded-postgres+*']
+  t3code-pelican-panel:
+    skip: only release candidates (v1.0.0-rc.N) so far, which the version rules can't order
   t3code-pufferpanel: {primary: panel}
   t3code-scrutiny: {primary: web}
   t3code-sillytavern: {primary: web}

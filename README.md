@@ -50,8 +50,9 @@
 | **Anysub** | Subtitles from audio and video with Whisper, with an editor and translation. Upstream is x86-64 only; this store adds ARM64 builds. | 8865 |
 | **Dusk Bot** | A team of AI bots with their own memory, browser and routines, on your own AI plan. Noncommercial license. | 8866 |
 | **ImmichFrame** | Photo frame slideshow from your Immich library on any screen. | 8867 |
+| **Pelican Panel** | Game server panel, the successor of Pterodactyl, with Wings and the game eggs set up for you. ⚠️ Docker socket | 8868 |
 
-Each app's description on Umbrel explains its first sign-in and setup. Apps marked ⚠️ need more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel; privileged apps can read hardware and drives. PufferPanel and Minecraft Server Manager stop their game servers when the app stops. Kavita, Unmanic and GameVault read media from your Umbrel Downloads folder.
+Each app's description on Umbrel explains its first sign-in and setup. Apps marked ⚠️ need more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel; privileged apps can read hardware and drives. PufferPanel, Pelican Panel and Minecraft Server Manager stop their game servers when the app stops. Kavita, Unmanic and GameVault read media from your Umbrel Downloads folder.
 
 ## T3 Code
 
