@@ -8,19 +8,18 @@ trap 'rm -rf "$tmpdir"; docker rm -f "$name" >/dev/null 2>&1 || true; docker vol
 
 # Combine static binary, proprietary-package exclusion, and license checks in one container run.
 docker run --rm "$image" sh -ec '
-  for binary in t3 codex cloudflared; do "$binary" --version; done
+  for binary in codex cloudflared; do "$binary" --version; done
   if command -v claude >/dev/null 2>&1 || find / \( -path /proc -o -path /sys -o -path /dev \) -prune -o -type d -path "*@anthropic-ai/claude-code" -print -quit 2>/dev/null | grep -q .; then
     echo "Claude Code must not be bundled in the image" >&2
     exit 1
   fi
-  if find / \( -path /proc -o -path /sys -o -path /dev \) -prune -o -type d -path "*@cursor/sdk*" -print -quit 2>/dev/null | grep -q .; then
-    echo "The proprietary Cursor SDK must not be bundled in the image" >&2
+  # T3 Code (with the Cursor SDK and the Claude Agent SDK it bundles) is downloaded on first start.
+  if [ -e /opt/t3 ] || [ -e /usr/local/bin/t3 ] || find / \( -path /proc -o -path /sys -o -path /dev \) -prune -o \( -type d -path "*@cursor/sdk*" -o -type d -path "*claude-agent-sdk*" \) -print -quit 2>/dev/null | grep -q .; then
+    echo "T3 Code and the proprietary SDKs it bundles must not be in the image" >&2
     exit 1
   fi
-  if [ -e /opt/t3/node_modules/@cursor ] || [ -L /opt/t3/node_modules/@cursor ]; then
-    test "$(readlink /opt/t3/node_modules/@cursor)" = /home/node/.cursor-sdk/node_modules/@cursor
-    grep -Eq "\"sha256\":\"[0-9a-f]{64}\"" /opt/t3/cursor-sdk.json
-  fi
+  test "$(readlink /usr/local/bin/t3)" = /home/node/.t3-app/current/t3
+  grep -Eq "\"sha256\":\"[0-9a-f]{64}\"" /usr/local/share/t3-umbrel/t3-release.json
   cd /usr/share/licenses/t3-umbrel
   for file in LICENSE THIRD_PARTY_NOTICES.md t3code-MIT.txt codex-Apache-2.0.txt codex-NOTICE.txt cloudflared-Apache-2.0.txt; do
     test -s "$file"
@@ -31,11 +30,12 @@ docker volume create "$volume" >/dev/null
 start() {
   docker run -d --name "$name" --init \
     -e APP_PASSWORD=smoke-test-password \
-    -e T3_INSTALL_CLAUDE_CODE=0 -e T3_INSTALL_CURSOR_SDK=0 \
+    -e T3_INSTALL_CLAUDE_CODE=0 \
     -v "$volume:/home/node" -p 127.0.0.1::8080 "$image" >/dev/null
   port=$(docker port "$name" 8080/tcp | cut -d: -f2)
-  for attempt in $(seq 1 120); do
-    if curl -fsS "http://127.0.0.1:$port/.well-known/t3/environment" > "$tmpdir/descriptor.json"; then
+  # The first start downloads T3 Code (about 180 MB) before it can answer.
+  for attempt in $(seq 1 1200); do
+    if curl -fs "http://127.0.0.1:$port/.well-known/t3/environment" > "$tmpdir/descriptor.json"; then
       jq -e . "$tmpdir/descriptor.json" >/dev/null
       return
     fi
@@ -49,6 +49,8 @@ start() {
 }
 start
 
+docker exec "$name" t3 --version
+docker exec "$name" sh -c 'test -x "$(readlink -f /usr/local/bin/t3)"; test -d /home/node/.t3-app/current/node_modules/@cursor/sdk'
 # Verify the released CLI exposes Connect without requiring a user account.
 docker exec "$name" t3 connect status --json | jq -e '.relayClient.status == "available"' >/dev/null
 # Setup device codes must not be accessible without the separate app password.

@@ -25,10 +25,10 @@ description: >-
 
   Store projects under /home/node/projects. Projects, conversation history,
   provider credentials, and settings persist across restarts and upgrades.
-  Claude Code is not bundled; it is downloaded from Anthropic's npm package
-  into your own storage on first start. Cursor's SDK, which the Cursor
-  provider needs, is not bundled either: it is extracted from the official
-  T3 Code release download into your own storage on first start.
+  T3 Code and Claude Code are not bundled: on first start, T3 Code is
+  downloaded from its official GitHub release (about 180 MB) and Claude Code
+  from Anthropic's npm package, into your own storage. The app shows that T3
+  Code is being downloaded until it is ready.
 
 
   This community package is independently maintained and is not an official
