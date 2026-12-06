@@ -13,6 +13,14 @@ docker run --rm "$image" sh -ec '
     echo "Claude Code must not be bundled in the image" >&2
     exit 1
   fi
+  if find / \( -path /proc -o -path /sys -o -path /dev \) -prune -o -type d -path "*@cursor/sdk*" -print -quit 2>/dev/null | grep -q .; then
+    echo "The proprietary Cursor SDK must not be bundled in the image" >&2
+    exit 1
+  fi
+  if [ -e /opt/t3/node_modules/@cursor ] || [ -L /opt/t3/node_modules/@cursor ]; then
+    test "$(readlink /opt/t3/node_modules/@cursor)" = /home/node/.cursor-sdk/node_modules/@cursor
+    grep -Eq "\"sha256\":\"[0-9a-f]{64}\"" /opt/t3/cursor-sdk.json
+  fi
   cd /usr/share/licenses/t3-umbrel
   for file in LICENSE THIRD_PARTY_NOTICES.md t3code-MIT.txt codex-Apache-2.0.txt codex-NOTICE.txt cloudflared-Apache-2.0.txt; do
     test -s "$file"
@@ -23,7 +31,7 @@ docker volume create "$volume" >/dev/null
 start() {
   docker run -d --name "$name" --init \
     -e APP_PASSWORD=smoke-test-password \
-    -e T3_INSTALL_CLAUDE_CODE=0 \
+    -e T3_INSTALL_CLAUDE_CODE=0 -e T3_INSTALL_CURSOR_SDK=0 \
     -v "$volume:/home/node" -p 127.0.0.1::8080 "$image" >/dev/null
   port=$(docker port "$name" 8080/tcp | cut -d: -f2)
   for attempt in $(seq 1 120); do

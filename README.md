@@ -113,6 +113,8 @@ Pinned tools: T3 Code **0.1.14**, Codex **0.167.0**, Claude Code **2.1.319** (do
 
 **Claude Code is not bundled in the image.** It is proprietary software from Anthropic, so on first start the container downloads it in the background from the npm registry into your own persistent storage (`/home/node/.claude-cli`). T3 Code and Codex start immediately while Claude Code finishes installing (requiring internet access on first start). Your use of it is subject to Anthropic's terms. Set the environment variable `T3_INSTALL_CLAUDE_CODE=0` to skip the download. If it fails, the rest of the app continues running and the install is retried on the next restart.
 
+**Cursor's SDK is not bundled in the image either.** The T3 Code release archive includes Cursor's proprietary SDK (`@cursor/sdk`, "© Anysphere Inc. All rights reserved"), which this project may not redistribute, so the image build removes it. On first start, and after each T3 Code update, the container downloads the same official, checksum-verified release archive from T3 Code's GitHub releases in the background (about 180 MB) and extracts only the SDK into your persistent storage (`/home/node/.cursor-sdk`). Only T3 Code's Cursor provider needs it; everything else works meanwhile. Your use of it is subject to Cursor's terms. Set `T3_INSTALL_CURSOR_SDK=0` to skip the download.
+
 Codex and Claude Code remain pinned independently of automatic T3 Code updates. The [development guide](docs/development.md) explains how releases are built and published.
 
 ### Troubleshooting

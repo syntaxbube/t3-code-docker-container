@@ -8,6 +8,12 @@ name: Anysub images
 # run builds a given version, or rebuilds one that exists. Pull requests that change this
 # workflow always build; from this repository they also publish a version that is missing, so
 # the pull request that adds a version can pin it.
+#
+# Anysub is AGPL-3.0, and the ARM64 images are a modified version that this repository
+# distributes. Each run that can publish also makes sure the release anysub-v<version> of this
+# repository holds the complete corresponding source (the upstream tag with this project's
+# change, scripts/anysub_patch.sh, applied) and the change as a patch, so the source stays
+# available for as long as the images are, whatever happens upstream.
 on:
   schedule:
     - cron: '11 3 * * *'  # an hour before Update apps
@@ -24,6 +30,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/anysub-image.yml'
+      - 'scripts/anysub_patch.sh'
       - 'scripts/anysub_smoke.sh'
       - 'scripts/docker_push.sh'
 permissions:
@@ -94,14 +101,8 @@ jobs:
           ref: v${{ needs.plan.outputs.version }}
           path: upstream
       - name: Leave out torchcodec, which has no Linux ARM64 wheel at the locked version
-        # pyannote-audio requires torchcodec, but WhisperX itself already leaves it out on
-        # Linux ARM64, and only gives pyannote decoded audio, never a file to decode. Without
-        # it pyannote logs a warning and transcription works the same; the smoke test below
-        # transcribes with this image.
-        run: |
-          dockerfile=upstream/workers/inference/Dockerfile
-          sed -i 's/uv sync --locked --no-dev /uv sync --locked --no-dev --no-install-package torchcodec /' "$dockerfile"
-          test "$(grep -c -- '--no-install-package torchcodec' "$dockerfile")" = 2
+        # See scripts/anysub_patch.sh; the smoke test below transcribes with this image.
+        run: bash store/scripts/anysub_patch.sh upstream
       - uses: docker/setup-buildx-action@v3
       - name: Build the web app for ARM64
         uses: docker/build-push-action@v6
@@ -117,7 +118,7 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.plan.outputs.version }}
             org.opencontainers.image.licenses=AGPL-3.0-only
-            org.opencontainers.image.description=Anysub ${{ needs.plan.outputs.version }} web app built for ARM64 from https://github.com/${{ env.UPSTREAM }}
+            org.opencontainers.image.description=Anysub ${{ needs.plan.outputs.version }} web app built for ARM64 from https://github.com/${{ env.UPSTREAM }}, modified by syntaxbube's App Store (the worker leaves out torchcodec). Corresponding source: https://github.com/${{ github.repository }}/releases/tag/anysub-v${{ needs.plan.outputs.version }}
           cache-from: type=gha,scope=anysub
           cache-to: type=gha,mode=max,scope=anysub
       - name: Build the worker for ARM64
@@ -137,7 +138,7 @@ jobs:
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.version=${{ needs.plan.outputs.version }}
             org.opencontainers.image.licenses=AGPL-3.0-only
-            org.opencontainers.image.description=Anysub ${{ needs.plan.outputs.version }} worker built for ARM64 from https://github.com/${{ env.UPSTREAM }}
+            org.opencontainers.image.description=Anysub ${{ needs.plan.outputs.version }} worker built for ARM64 from https://github.com/${{ env.UPSTREAM }}, modified by syntaxbube's App Store (the worker leaves out torchcodec). Corresponding source: https://github.com/${{ github.repository }}/releases/tag/anysub-v${{ needs.plan.outputs.version }}
           cache-from: type=gha,scope=anysub-worker
           cache-to: type=gha,mode=max,scope=anysub-worker
       - name: Transcribe a clip with the ARM64 images, set up as on Umbrel
@@ -179,3 +180,80 @@ jobs:
               "ghcr.io/pluja/$image:$VERSION" "ghcr.io/$owner/$image:$VERSION-arm64"
             docker buildx imagetools inspect "ghcr.io/$owner/$image:$VERSION" >> "$GITHUB_STEP_SUMMARY"
           done
+  source:
+    # Publishes the corresponding source of the modified ARM64 images (AGPL-3.0 section 6) as a
+    # release of this repository. Runs whenever images can be published, and also fills in the
+    # release of a version published before this job existed.
+    needs: plan
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      FORCE: ${{ inputs.force }}
+      EVENT: ${{ github.event_name }}
+    steps:
+      - id: check
+        run: |
+          tag="anysub-v$VERSION"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && [ "$FORCE" != true ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = pull_request ]; then
+            # A pull request only publishes the source of a version it publishes images for.
+            echo "needed=${{ needs.plan.outputs.push }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.needed == 'true'
+        with:
+          path: store
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.needed == 'true'
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: v${{ needs.plan.outputs.version }}
+          path: anysub-${{ needs.plan.outputs.version }}
+      - name: Package the corresponding source
+        if: steps.check.outputs.needed == 'true'
+        run: |
+          src="anysub-$VERSION"
+          upstream_commit=$(git -C "$src" rev-parse HEAD)
+          bash store/scripts/anysub_patch.sh "$src"
+          git -C "$src" diff > "anysub-$VERSION-arm64.patch"
+          test -s "anysub-$VERSION-arm64.patch"
+          cat > "$src/MODIFICATIONS.md" <<NOTICE
+          # Modifications
+
+          This is the source of the Anysub $VERSION ARM64 images published by
+          https://github.com/$GITHUB_REPOSITORY as ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/anysub and
+          anysub-worker. It is Anysub $VERSION (https://github.com/$UPSTREAM, tag v$VERSION, commit
+          $upstream_commit), licensed under the GNU AGPL v3 (see LICENSE), modified by syntaxbube's
+          App Store on $(date -u +%Y-%m-%d) as follows:
+
+          - workers/inference/Dockerfile: the worker leaves out torchcodec, which has no Linux ARM64
+            wheel at the locked version (scripts/anysub_patch.sh in the repository above). The
+            change is also published as anysub-$VERSION-arm64.patch.
+
+          The images are built with the upstream Dockerfiles: apps/web/Dockerfile (target runtime)
+          and workers/inference/Dockerfile (target runtime, ANYSUB_ACCELERATOR=cpu,
+          ANYSUB_LOCAL_MODELS=true), for linux/arm64. The AMD64 images in the same tags are
+          upstream's own, unchanged, built from the unmodified tag.
+          NOTICE
+          tar --exclude=.git -czf "$src-source.tar.gz" "$src"
+      - name: Publish the release
+        if: steps.check.outputs.needed == 'true'
+        env:
+          TAG: ${{ steps.check.outputs.tag }}
+        run: |
+          files=("anysub-$VERSION-source.tar.gz" "anysub-$VERSION-arm64.patch")
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" \
+              --latest=false --title "Anysub $VERSION source (ARM64 images)" \
+              --notes "Corresponding source of the Anysub $VERSION ARM64 images (ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/anysub and anysub-worker), as the GNU AGPL v3 requires: upstream Anysub v$VERSION from https://github.com/$UPSTREAM with this project's one change, which is also attached as a patch. See MODIFICATIONS.md in the archive."
+          fi

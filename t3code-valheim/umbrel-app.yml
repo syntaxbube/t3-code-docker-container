@@ -22,6 +22,12 @@ description: >-
 
   Valheim's server only runs on AMD64 (x86-64) machines and needs about 4 GB of
   free memory. It does not run on Raspberry Pi or other ARM devices.
+
+
+  The Valheim dedicated server is downloaded from Steam when the app starts, and
+  Valve's and Iron Gate's terms apply to it. This community package is
+  independently maintained and is not an official Valheim, Iron Gate, Coffee
+  Stain or Umbrel release.
 releaseNotes: >-
   Initial release.
 developer: "community-valheim-tools (upstream); packaged by syntaxbube"
