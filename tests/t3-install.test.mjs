@@ -89,3 +89,12 @@ test('waitForT3 stops retrying when the container stops', async () => {
   setTimeout(() => controller.abort(), 10);
   assert.equal(await result, 'aborted');
 });
+
+test('clears what an interrupted download left behind', async t => {
+  const { root, sourceFile } = await setup(t);
+  await mkdir(join(root, '.download-abc123/tree'), { recursive: true });
+  await writeFile(join(root, '.download-abc123/t3.tar.gz'), 'partial');
+  await mkdir(join(root, '0.1.13-0123456789ab'), { recursive: true });
+  assert.equal(await ensureT3({ root, sourceFile, exec: fakeExec([]), log: quiet }), 'installed');
+  assert.deepEqual((await readdir(root)).sort(), [`0.1.14-${hash(archive).slice(0, 12)}`, 'current']);
+});

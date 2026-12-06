@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { access, mkdir, mkdtemp, readdir, readFile, readlink, rename, rm, symlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
 
 const run = promisify(execFile);
@@ -49,6 +49,12 @@ export async function ensureT3({
   if (signal?.aborted) return 'aborted';
   log.log(`Downloading T3 Code ${version} from its official GitHub release into ${root} (first start or update)...`);
   await mkdir(root, { recursive: true });
+  // A container stopped mid-download exits without cleaning up, so clear what it left.
+  for (const entry of await readdir(root)) {
+    if (entry.startsWith('.download-') || entry.startsWith('.current-')) {
+      await rm(join(root, entry), { recursive: true, force: true });
+    }
+  }
   const staging = await mkdtemp(join(root, '.download-'));
   try {
     const archive = join(staging, 't3.tar.gz');
@@ -68,7 +74,7 @@ export async function ensureT3({
     await symlink(name, link);
     await rename(link, current);
     for (const entry of await readdir(root)) {
-      if (entry !== name && entry !== 'current' && !entry.startsWith('.download-')) {
+      if (entry !== name && entry !== 'current' && entry !== basename(staging)) {
         await rm(join(root, entry), { recursive: true, force: true });
       }
     }
