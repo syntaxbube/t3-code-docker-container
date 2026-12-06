@@ -25,7 +25,11 @@ description: >-
 
 
   Upstream publishes images for x86-64 only; this package adds ARM64 builds of
-  the same release, made from the upstream source.
+  the same release, made from the upstream source with one change: the worker
+  leaves out torchcodec, which has no ARM64 build. Anysub is free software under
+  the GNU AGPL v3. The source of each ARM64 build, with that change, is published
+  as the release anysub-v<version> at
+  https://github.com/syntaxbube/t3-code-docker-container/releases.
 releaseNotes: >-
   Initial release.
 developer: "pluja (upstream); packaged by syntaxbube"

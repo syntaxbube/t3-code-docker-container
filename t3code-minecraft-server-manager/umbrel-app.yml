@@ -37,8 +37,13 @@ description: >-
   uninstalling; their containers are not removed with the app.
 
 
-  This community package is independently maintained and is not an official
-  Minecraft, Mojang, Microsoft or Umbrel release.
+  Minecraft servers may only be run by people who accept the Minecraft EULA
+  (https://www.minecraft.net/eula). The panel accepts it on your behalf for
+  every server you create, without asking, so read it before creating one:
+  creating a server means you agree to it. The server software is downloaded
+  from its publishers at that point. This community package is independently
+  maintained and is not an official Minecraft, Mojang, Microsoft or Umbrel
+  release.
 releaseNotes: >-
   Stopping the app now gracefully stops its Minecraft servers, so they no
   longer keep using CPU and memory. Servers set to start on panel boot start

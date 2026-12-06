@@ -51,7 +51,9 @@ Pull requests opened by GitHub Actions don't start other workflows, so the updat
 
 ### Anysub's ARM64 images
 
-Anysub publishes AMD64 images only. [Anysub images](../.github/workflows/anysub-image.yml) builds the web app and the worker for ARM64 from the upstream release tag, with the upstream Dockerfiles, on GitHub's ARM64 runners. It then publishes `ghcr.io/syntaxbube/anysub` and `anysub-worker` as multi-platform images: the upstream AMD64 image, unchanged, plus the ARM64 build. The one change to the source is that the ARM64 worker leaves out `torchcodec`, which has no Linux ARM64 wheel at the locked version. WhisperX already leaves it out on Linux ARM64, and pyannote, which requires it, works without it because WhisperX gives it decoded audio.
+Anysub publishes AMD64 images only. [Anysub images](../.github/workflows/anysub-image.yml) builds the web app and the worker for ARM64 from the upstream release tag, with the upstream Dockerfiles, on GitHub's ARM64 runners. It then publishes `ghcr.io/syntaxbube/anysub` and `anysub-worker` as multi-platform images: the upstream AMD64 image, unchanged, plus the ARM64 build. The one change to the source, in [`scripts/anysub_patch.sh`](../scripts/anysub_patch.sh), is that the ARM64 worker leaves out `torchcodec`, which has no Linux ARM64 wheel at the locked version. WhisperX already leaves it out on Linux ARM64, and pyannote, which requires it, works without it because WhisperX gives it decoded audio.
+
+Anysub is AGPL-3.0, so the modified images must come with their corresponding source. The workflow's `source` job publishes the release `anysub-v<version>` in this repository with the upstream tag's source plus the change and a `MODIFICATIONS.md` notice, and the change as a patch. The image labels point to that release. The job runs on every scheduled or manual run and fills in a missing release, including for versions published before it existed.
 
 - **Daily at 03:11 UTC**, an hour before Update apps, it builds the latest upstream release if it isn't published yet. Update apps then pins it like any other image and opens the usual pull request.
 - **By hand:** **Actions → Anysub images → Run workflow** builds a given version, and *force* rebuilds one that is already published.
@@ -60,9 +62,10 @@ Anysub publishes AMD64 images only. [Anysub images](../.github/workflows/anysub-
 
 ## Licensing rules for the image
 
-- **Never bake proprietary software into the published image.** Claude Code is "All rights reserved" (Anthropic) and is installed at runtime into the user's volume by `container/claude-install.mjs`. `scripts/smoke.sh` fails if it appears in the image.
+- **Never bake proprietary software into the published image.** Claude Code is "All rights reserved" (Anthropic) and is installed at runtime into the user's volume by `container/claude-install.mjs`. Cursor's SDK (`@cursor/sdk`, "All rights reserved", Anysphere) ships inside the upstream T3 archive: the Dockerfile removes it, records the archive's URL and checksum in `/opt/t3/cursor-sdk.json`, and links `/opt/t3/node_modules/@cursor` into the user's volume, where `container/cursor-install.mjs` extracts it from the same archive on first start. It is taken from the archive rather than npm because T3 Code patches it. `scripts/smoke.sh` fails if either appears in the image.
 - Keep `LICENSE`, `THIRD_PARTY_NOTICES.md` and `licenses/` in the image (`/usr/share/licenses/t3-umbrel/`). Update them when adding or upgrading a bundled component, and check each new component's license allows redistribution before adding it to the Dockerfile.
-- The upstream T3 archive is redistributed unmodified; it contains the proprietary `@cursor/sdk` (see the notices).
+- The upstream T3 archive is redistributed unmodified apart from the Cursor SDK; before a T3 Code update, check the archive's `node_modules` for other packages whose license does not allow redistribution.
+- **Store apps** use their developers' published images and are not redistributed. An image this project builds or republishes (today only Anysub's) must meet its license: for Anysub (AGPL-3.0), that means the modification notice and the corresponding source release described above.
 
 ## Image publishing and manual releases
 

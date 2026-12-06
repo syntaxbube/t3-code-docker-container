@@ -4,6 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { createGateway } from './gateway.mjs';
 import { createConnectController, createConnectHandler } from './connect.mjs';
 import { ensureClaudeCode } from './claude-install.mjs';
+import { ensureCursorSdk } from './cursor-install.mjs';
 
 const password = process.env.APP_PASSWORD;
 if (!password) throw new Error('APP_PASSWORD must be supplied by Umbrel');
@@ -56,6 +57,7 @@ const gateway = createGateway({
 gateway.listen(8080, '0.0.0.0');
 startBackend();
 void ensureClaudeCode({ signal: shutdown.signal });
+void ensureCursorSdk({ signal: shutdown.signal });
 
 function stop(signal = 'SIGTERM') {
   if (stopping) return;
