@@ -27,7 +27,14 @@ license covers only its own Compose files, manifests and scripts. Each app keeps
 license, linked from the app's `repo` in its `umbrel-app.yml`. Note in particular:
 
 - **Non-commercial licenses:** Dusk Bot (PolyForm Noncommercial 1.0.0, a paid license is
-  required for commercial use) and GameVault (CC BY-NC-SA 4.0). Their store descriptions say so.
+  required for commercial use), GameVault (CC BY-NC-SA 4.0) and Joplin Server (Joplin Server
+  Personal Use License; the rest of Joplin is AGPL). Their store descriptions say so.
+- **Other upstream licenses** (checked against each app's repository): AGPL-3.0 (Glance,
+  Pelican Panel, SillyTavern), GPL-3.0 (Homepage, ImmichFrame, Kavita, PairDrop, Unmanic),
+  Apache-2.0 (Gatus, Grist, PufferPanel, Valheim server image), BSD-3-Clause (Healthchecks)
+  and MIT (Beszel, dashdot, Dozzle, Gotify, Jellystat, linkding, Minecraft Server Manager,
+  Paperclip, Scrutiny). This project runs their images unmodified, so their source offers
+  are upstream's.
 - **Anysub** (AGPL-3.0) is the one exception: upstream publishes AMD64 images only, so this
   project builds ARM64 images with one change (the worker leaves out `torchcodec`) and
   publishes `ghcr.io/syntaxbube/anysub` and `anysub-worker`. The complete corresponding
@@ -36,7 +43,9 @@ license, linked from the app's `repo` in its `umbrel-app.yml`. Note in particula
 - **Game servers:** the Minecraft, Valheim, Pelican and PufferPanel apps download game server
   software from its publishers (Mojang, Steam and others) when you create a server. That
   software is not part of this project, and its own license and terms, such as the
-  [Minecraft EULA](https://www.minecraft.net/eula), apply to you.
+  [Minecraft EULA](https://www.minecraft.net/eula), apply to you. Minecraft Server Manager
+  accepts the Minecraft EULA for every server it creates without showing it, which its store
+  description warns about.
 
 ## Trademarks
 

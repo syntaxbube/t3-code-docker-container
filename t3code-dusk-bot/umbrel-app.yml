@@ -18,7 +18,9 @@ description: >-
   yet". A code works for 5 minutes, and a new one appears in the log before it
   expires, until the first device is paired. Pair more devices under Settings
   in Dusk Bot. Then connect your AI: picking a plan opens its own sign-in
-  page.
+  page. Plans are used through each provider's own tool (Claude through Claude
+  Code, ChatGPT through Codex), and each provider's terms and usage limits
+  apply; for heavy use by many bots, an API key may be the better fit.
 
 
   Bots browse the web with a real Chrome, so give the app at least 2 GB of free

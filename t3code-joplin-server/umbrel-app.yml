@@ -19,6 +19,11 @@ description: >-
 
   The sync API is reachable without Umbrel's login so the Joplin apps can
   connect; Joplin's own accounts protect it.
+
+
+  Joplin Server is licensed for personal, non-commercial use only (Joplin
+  Server Personal Use License); businesses and commercial use need a license
+  from Joplin.
 releaseNotes: >-
   Updated the bundled images of Joplin Server.
   postgres 16.11-alpine to 16.16-alpine.
