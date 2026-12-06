@@ -35,7 +35,7 @@ function forwardHeaders(headers) {
   return out;
 }
 
-export function createGateway({ password, upstreamPort = 3773, mint, connectHandler }) {
+export function createGateway({ password, upstreamPort = 3773, mint, connectHandler, startingMessage = () => 'T3 Code is starting. Please retry shortly.' }) {
   const verifyPassword = createPasswordVerifier(password);
   const failures = createFailureLimiter();
   let lastMint = 0;
@@ -107,7 +107,7 @@ export function createGateway({ password, upstreamPort = 3773, mint, connectHand
     proxy.on('error', () => {
       if (!res.headersSent) {
         res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
-        res.end('T3 Code is starting. Please retry shortly.');
+        res.end(startingMessage());
       } else {
         res.destroy();
       }

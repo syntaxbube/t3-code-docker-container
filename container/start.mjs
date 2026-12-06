@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { createGateway } from './gateway.mjs';
 import { createConnectController, createConnectHandler } from './connect.mjs';
 import { ensureClaudeCode } from './claude-install.mjs';
-import { ensureCursorSdk } from './cursor-install.mjs';
+import { waitForT3 } from './t3-install.mjs';
 
 const password = process.env.APP_PASSWORD;
 if (!password) throw new Error('APP_PASSWORD must be supplied by Umbrel');
@@ -14,6 +14,7 @@ await mkdir('/home/node/projects', { recursive: true });
 let stopping = false;
 let restarting = false;
 let backend;
+let installing = true;
 const shutdown = new AbortController();
 
 function startBackend() {
@@ -46,6 +47,9 @@ const exec = promisify(execFile);
 const gateway = createGateway({
   password,
   connectHandler: createConnectHandler({ password, controller: connect }),
+  startingMessage: () => installing
+    ? 'T3 Code is being downloaded from its official release (first start or update). This can take a few minutes; please retry shortly.'
+    : 'T3 Code is starting. Please retry shortly.',
   mint: async () => {
     const { stdout } = await exec('t3', ['auth', 'pairing', 'create', '--json', '--ttl', '5m', '--label', 'Umbrel browser'], { timeout: 30000, maxBuffer: 1024 * 1024 });
     const { credential } = JSON.parse(stdout);
@@ -55,9 +59,7 @@ const gateway = createGateway({
 });
 
 gateway.listen(8080, '0.0.0.0');
-startBackend();
 void ensureClaudeCode({ signal: shutdown.signal });
-void ensureCursorSdk({ signal: shutdown.signal });
 
 function stop(signal = 'SIGTERM') {
   if (stopping) return;
@@ -72,3 +74,9 @@ function stop(signal = 'SIGTERM') {
 }
 process.on('SIGTERM', () => stop());
 process.on('SIGINT', () => stop('SIGINT'));
+
+// Handlers above are registered first, so stopping the app during the download exits cleanly.
+if (await waitForT3({ signal: shutdown.signal }) !== 'aborted') {
+  installing = false;
+  if (!stopping) startBackend();
+}

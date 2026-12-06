@@ -4,7 +4,7 @@ This document describes how the independently maintained [T3 Code for Umbrel](..
 
 ## Architecture and security
 
-The image and `/opt/t3` runtime are separate from user data. Umbrel mounts `${APP_DATA_DIR}/data/home` to `/home/node`. The app runs as UID/GID `1000:1000` and has no privileged mode, host networking, host Docker socket, or unrelated host mounts.
+The image is separate from user data; T3 Code itself is downloaded into the user's volume (`/home/node/.t3-app`) on first start. Umbrel mounts `${APP_DATA_DIR}/data/home` to `/home/node`. The app runs as UID/GID `1000:1000` and has no privileged mode, host networking, host Docker socket, or unrelated host mounts.
 
 The T3 backend listens only on the container loopback interface. Umbrel's app proxy reaches the gateway; no backend port is published directly to the host. The `/umbrel` setup page requires the app password, including requests arriving from other containers on the Umbrel network. Both the Umbrel proxy and T3 Code's native session protect access.
 
@@ -62,9 +62,9 @@ Anysub is AGPL-3.0, so the modified images must come with their corresponding so
 
 ## Licensing rules for the image
 
-- **Never bake proprietary software into the published image.** Claude Code is "All rights reserved" (Anthropic) and is installed at runtime into the user's volume by `container/claude-install.mjs`. Cursor's SDK (`@cursor/sdk`, "All rights reserved", Anysphere) ships inside the upstream T3 archive: the Dockerfile removes it, records the archive's URL and checksum in `/opt/t3/cursor-sdk.json`, and links `/opt/t3/node_modules/@cursor` into the user's volume, where `container/cursor-install.mjs` extracts it from the same archive on first start. It is taken from the archive rather than npm because T3 Code patches it. `scripts/smoke.sh` fails if either appears in the image.
+- **Never bake proprietary software into the published image.** Claude Code is "All rights reserved" (Anthropic) and is installed at runtime into the user's volume by `container/claude-install.mjs`. T3 Code's release bundles proprietary libraries (Cursor's SDK and Anthropic's Claude Agent SDK, compiled into `t3`), so the image does not contain T3 Code at all: the Dockerfile's `t3` stage verifies the pinned release archive and records its URL and checksum in `/usr/local/share/t3-umbrel/t3-release.json`, `/usr/local/bin/t3` links to `/home/node/.t3-app/current/t3`, and `container/t3-install.mjs` downloads and unpacks the release there before `start.mjs` starts T3 Code. `scripts/smoke.sh` fails if Claude Code, T3 Code or either SDK appears in the image.
 - Keep `LICENSE`, `THIRD_PARTY_NOTICES.md` and `licenses/` in the image (`/usr/share/licenses/t3-umbrel/`). Update them when adding or upgrading a bundled component, and check each new component's license allows redistribution before adding it to the Dockerfile.
-- The upstream T3 archive is redistributed unmodified apart from the Cursor SDK; before a T3 Code update, check the archive's `node_modules` for other packages whose license does not allow redistribution.
+- The upstream T3 archive is not redistributed; users download it unmodified from T3 Code's GitHub releases. A T3 Code update changes the pinned URL and checksum, which makes each install download the new release on its next start.
 - **Store apps** use their developers' published images and are not redistributed. An image this project builds or republishes (today only Anysub's) must meet its license: for Anysub (AGPL-3.0), that means the modification notice and the corresponding source release described above.
 
 ## Image publishing and manual releases

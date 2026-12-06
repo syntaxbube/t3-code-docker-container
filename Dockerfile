@@ -34,8 +34,10 @@ EOF
 FROM fetch AS t3
 ARG TARGETARCH
 ARG T3_VERSION=0.1.14
-# Keep the upstream runtime tree (client assets and native modules included), except
-# the proprietary Cursor SDK, which may not be redistributed (see the final stage).
+# T3 Code is not shipped in the image: its release bundles proprietary SDKs (Cursor's, and
+# Anthropic's Claude Agent SDK compiled into the executable) that this project may not
+# redistribute. This stage only verifies the pinned release archive and records where to get
+# it; container/t3-install.mjs downloads it into the user's storage on first start.
 RUN set -eu; \
     case "$TARGETARCH" in \
       amd64) arch=x64; checksum=fa7dac81fc43fe23a0fca9aff1dfbbd3aee1c34de8081a5c3055246153ced0d2 ;; \
@@ -45,21 +47,12 @@ RUN set -eu; \
     test "$T3_VERSION" = 0.1.14; \
     url="https://github.com/pingdotgg/t3code/releases/download/v${T3_VERSION}/t3-${T3_VERSION}-linux-${arch}.tar.gz"; \
     node /fetch.js "$url" /tmp/t3.tar.gz "$checksum"; \
-    root=$(tar -tzf /tmp/t3.tar.gz | head -n 1 | cut -d/ -f1); \
-    mkdir -p /out/opt/t3 /out/usr/local/bin; \
-    tar -xzf /tmp/t3.tar.gz -C /out/opt/t3 --strip-components=1; \
-    ln -s /opt/t3/t3 /out/usr/local/bin/t3; \
-    rm /tmp/t3.tar.gz; \
-    sdk=/out/opt/t3/node_modules/@cursor; \
-    if [ -d "$sdk" ]; then \
-      URL="$url" SHA256="$checksum" ROOT="$root" node -e ' \
-        const { URL: url, SHA256: sha256, ROOT: root } = process.env; \
-        const { version } = require(process.argv[1]); \
-        require("node:fs").writeFileSync("/out/opt/t3/cursor-sdk.json", JSON.stringify({ version, url, sha256, root }));' \
-        "$sdk/sdk/package.json"; \
-      rm -rf "$sdk"; \
-      ln -s /home/node/.cursor-sdk/node_modules/@cursor "$sdk"; \
-    fi
+    mkdir -p /out/usr/local/share/t3-umbrel; \
+    URL="$url" SHA256="$checksum" VERSION="$T3_VERSION" node -e ' \
+      const { URL: url, SHA256: sha256, VERSION: version } = process.env; \
+      require("node:fs").writeFileSync("/out/usr/local/share/t3-umbrel/t3-release.json", JSON.stringify({ version, url, sha256 }));'; \
+    tar -tzf /tmp/t3.tar.gz | grep -Eq "^[^/]+/t3$"; \
+    rm /tmp/t3.tar.gz
 
 FROM fetch AS cloudflared
 ARG TARGETARCH
@@ -93,14 +86,12 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # bundled in this image. On first start it is downloaded from npm into the user's own
 # persistent home (see container/claude-install.mjs), so each user obtains it from
 # Anthropic directly under their own terms. Set T3_INSTALL_CLAUDE_CODE=0 to disable.
-# Cursor's SDK (@cursor/sdk, also all rights reserved) is removed from the T3 Code archive in
-# the t3 stage above. On first start the container fetches the same official T3 Code archive
-# and extracts only the SDK into the user's home (container/cursor-install.mjs);
-# T3_INSTALL_CURSOR_SDK=0 disables it.
+# T3 Code itself is downloaded on first start too (see the t3 stage above).
 COPY --from=codex /out/ /
 COPY --from=cloudflared /out/cloudflared /usr/local/bin/cloudflared
 ENV T3CODE_CLOUDFLARED_PATH=/usr/local/bin/cloudflared
 COPY --from=t3 /out/ /
+RUN ln -s /home/node/.t3-app/current/t3 /usr/local/bin/t3
 COPY --chown=root:root LICENSE THIRD_PARTY_NOTICES.md licenses/ /usr/share/licenses/t3-umbrel/
 COPY --chown=root:root container/ /opt/umbrel/
 ENV HOME=/home/node T3CODE_HOME=/home/node/.t3 \
@@ -109,6 +100,6 @@ ENV HOME=/home/node T3CODE_HOME=/home/node/.t3 \
 USER 1000:1000
 WORKDIR /home/node
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15m --retries=3 \
     CMD curl --fail --silent --max-time 4 http://127.0.0.1:8080/.well-known/t3/environment >/dev/null || exit 1
 CMD ["node", "/opt/umbrel/start.mjs"]

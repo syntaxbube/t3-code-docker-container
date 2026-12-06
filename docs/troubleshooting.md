@@ -17,7 +17,7 @@ Open **Settings → Providers** and enable the provider first.
 
 - **Codex:** choose **Connect with ChatGPT** and sign in with the appropriate ChatGPT account.
 - **Claude Code:** it is downloaded in the background from npm into `/home/node/.claude-cli` on first start (it is not bundled in the image), so first-time availability needs internet access and a moment to finish installing while T3 Code and Codex are already running. Check the container logs for `Claude Code install failed`; restarting retries the download. If `T3_INSTALL_CLAUDE_CODE=0` is set, no download happens. Then use the provider sign-in flow. If it does not complete, open the T3 Code integrated terminal, run `claude auth login`, open the CLI-provided link, and paste the returned code into the terminal.
-- **Cursor:** T3 Code's Cursor provider needs Cursor's SDK, which is not bundled in the image. On first start and after each T3 Code update, the container downloads the official T3 Code release archive (about 180 MB) in the background and extracts the SDK into `/home/node/.cursor-sdk`. Until that finishes, or if it fails, the Cursor provider reports an error while everything else works. Check the container logs for `Cursor SDK download failed`; restarting retries the download. If `T3_INSTALL_CURSOR_SDK=0` is set, no download happens.
+- **T3 Code download:** T3 Code is not bundled in the image. On first start and after each T3 Code update, the container downloads the official release (about 180 MB) into `/home/node/.t3-app` before T3 Code starts, so the app shows "T3 Code is being downloaded" for a few minutes and needs internet access. If the download fails, the container logs show `T3 Code download failed` and it is retried automatically after a short wait.
 
 These providers require your own accounts and are subject to their own access rules, subscriptions, and potential charges. Their availability is not provided by this Umbrel package.
 
@@ -41,7 +41,7 @@ Uninstalling the app may delete its data. Back up or export your projects first.
 
 ## An upgrade did not keep an installed system tool
 
-The app image and its `/opt/t3` runtime are replaced during upgrades. Changes made to system packages inside the container are not guaranteed to persist. Tools installed under the persistent home can survive upgrades. The bundled toolchain includes Node.js 24, npm, Git, SSH, Bash, ripgrep, Python, make, and a C++ compiler; other language toolchains are not bundled.
+The app image is replaced during upgrades, and a T3 Code update downloads the new release into `/home/node/.t3-app`. Changes made to system packages inside the container are not guaranteed to persist. Tools installed under the persistent home can survive upgrades. The bundled toolchain includes Node.js 24, npm, Git, SSH, Bash, ripgrep, Python, make, and a C++ compiler; other language toolchains are not bundled.
 
 Install updates through Umbrel rather than running `t3 update` or global npm updates in the app.
 
