@@ -1,0 +1,136 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-mem0_edge_1
+      APP_PORT: 8080
+      # Umbrel's login stays in front of the dashboard. Agents and apps call the REST API under
+      # /mem0-api with a Mem0 API key (X-API-Key), so it skips Umbrel's login; Mem0 checks the
+      # key or a dashboard sign-in on every route except creating the first admin, which keeps
+      # Umbrel's login so nobody else on the network can claim the install.
+      PROXY_AUTH_WHITELIST: "/mem0-api/*"
+      PROXY_AUTH_BLACKLIST: "/mem0-api/auth/register"
+  # Upstream publishes no current images; these are built from the upstream release tag with
+  # the upstream Dockerfiles (.github/workflows/mem0-image.yml).
+  server:
+    image: ghcr.io/syntaxbube/mem0-server:2.2.1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    user: "1000:1000"
+    restart: on-failure
+    stop_grace_period: 30s
+    # Upstream's image starts uvicorn with --reload for development and leaves the database
+    # migrations to docker compose (server/docker-compose.yaml); this runs both for production.
+    # --root-path makes the API docs work under /mem0-api, where the edge proxy serves the API.
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && exec uvicorn main:app --host 0.0.0.0 --port 8000 --root-path /mem0-api
+    environment:
+      # mem0 keeps a small settings file in ~/.mem0.
+      HOME: /app/history
+      HISTORY_DB_PATH: /app/history/history.db
+      POSTGRES_HOST: t3code-mem0_db_1
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: mem0
+      POSTGRES_PASSWORD: mem0
+      # Memories (pgvector) live in the "postgres" database, accounts and settings in mem0_app.
+      POSTGRES_DB: postgres
+      APP_DB_NAME: mem0_app
+      POSTGRES_COLLECTION_NAME: memories
+      JWT_SECRET: ${APP_SEED}
+      DASHBOARD_URL: http://${DEVICE_DOMAIN_NAME}:8871
+      # The AI provider and its key are set in the setup wizard and saved in the database. An
+      # empty key (not an unset one) lets the server start before then.
+      OPENAI_API_KEY: ""
+      MEM0_TELEMETRY: "false"
+    volumes:
+      - ${APP_DATA_DIR}/data/server:/app/history
+    networks:
+      - default
+      - internal
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # /openapi.json is not written to the dashboard's request log.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/openapi.json', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+  dashboard:
+    image: ghcr.io/syntaxbube/mem0-dashboard:2.2.1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    restart: on-failure
+    environment:
+      # The browser calls the API on the dashboard's own address (no cross-origin requests),
+      # and the dashboard's server reaches it directly.
+      NEXT_PUBLIC_API_URL: /mem0-api
+      API_INTERNAL_URL: http://t3code-mem0_server_1:8000
+      NEXT_PUBLIC_INSTANCE_NAME: Mem0
+      # An http:// address keeps the sign-in cookie usable over Umbrel's plain HTTP.
+      DASHBOARD_URL: http://${DEVICE_DOMAIN_NAME}:8871
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+  # Serves the dashboard and the API on one address, as Umbrel's app proxy reaches one port.
+  edge:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    user: "1000:1000"
+    restart: on-failure
+    depends_on:
+      server:
+        condition: service_healthy
+      dashboard:
+        condition: service_healthy
+    environment:
+      XDG_DATA_HOME: /tmp/caddy
+      XDG_CONFIG_HOME: /tmp/caddy
+      CADDYFILE: |
+        {
+          admin off
+          auto_https off
+        }
+        :8080 {
+          encode zstd gzip
+          redir /mem0-api /mem0-api/docs
+          redir /mem0-api/ /mem0-api/docs
+          handle_path /mem0-api/* {
+            reverse_proxy t3code-mem0_server_1:8000
+          }
+          handle {
+            reverse_proxy t3code-mem0_dashboard_1:3000
+          }
+        }
+    command:
+      - sh
+      - -c
+      - printf '%s' "$$CADDYFILE" > /tmp/Caddyfile && exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+  db:
+    image: pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
+    restart: on-failure
+    stop_grace_period: 1m
+    shm_size: 128mb
+    environment:
+      POSTGRES_USER: mem0
+      POSTGRES_PASSWORD: mem0
+      # Created on first start; the default "postgres" database holds the memories.
+      POSTGRES_DB: mem0_app
+      # A subfolder: initdb refuses a folder that already holds a file, such as data/db/.gitkeep.
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ${APP_DATA_DIR}/data/db:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mem0 -d mem0_app"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+networks:
+  internal:
+    internal: true

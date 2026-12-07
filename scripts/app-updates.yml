@@ -34,6 +34,8 @@ images:
   joplin/server: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   jvmilazz0/kavita: {tags: '(?P<version>\d+\.\d+\.\d+(?:\.\d+)?)'}
   sissbruecker/linkding: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  ghcr.io/syntaxbube/mem0-server: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  ghcr.io/syntaxbube/mem0-dashboard: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   ghcr.io/anefzaoui/minecraft-server-manager: {tags: 'v(?P<version>\d+\.\d+\.\d+)'}
   lscr.io/linuxserver/pairdrop: {tags: '(?P<version>\d+\.\d+\.\d{1,3})'}
   ghcr.io/paperclipai/paperclip: {tags: '(?P<version>\d{4}\.\d{4}\.\d+)'}
@@ -41,6 +43,7 @@ images:
   ghcr.io/analogj/scrutiny: {tags: 'v(?P<version>\d+\.\d+\.\d+)-omnibus'}
   ghcr.io/sillytavern/sillytavern: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   josh5/unmanic: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  pgvector/pgvector: {tags: '(?P<version>\d+\.\d+\.\d+)-pg17', same_major: true}
   postgres: {tags: '(?P<version>\d+\.\d+)-alpine', same_major: true}
   docker: {tags: '(?P<version>\d+\.\d+\.\d+)-cli', same_major: true}
 
@@ -62,6 +65,7 @@ apps:
   t3code-joplin-server: {primary: web}
   t3code-kavita: {primary: web}
   t3code-linkding: {primary: web}
+  t3code-mem0: {primary: server}
   t3code-minecraft-server-manager: {primary: panel}
   t3code-pairdrop: {primary: web}
   t3code-paperclip:

@@ -38,6 +38,9 @@ license, linked from the app's `repo` in its `umbrel-app.yml`. Note in particula
   publishes `ghcr.io/syntaxbube/anysub` and `anysub-worker`. The complete corresponding
   source of each version, with that change as a patch, is published as the release
   `anysub-v<version>` of this repository.
+- **Mem0** (Apache-2.0) publishes no current server images, so this project builds
+  `ghcr.io/syntaxbube/mem0-server` and `mem0-dashboard` from the unmodified upstream release
+  source, with Mem0's license added to each image.
 - **Game servers:** the Minecraft, Valheim, Pelican and PufferPanel apps download game server
   software from its publishers (Mojang, Steam and others) when you create a server. That
   software is not part of this project, and its own license and terms, such as the
