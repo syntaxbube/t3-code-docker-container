@@ -9,7 +9,7 @@ services:
       # are called by other services, so they skip it.
       PROXY_AUTH_WHITELIST: "/hooks/*"
   server:
-    image: ghcr.io/duskbotai/duskbot:v0.2.42@sha256:f9a7cd94a1c6543b6910969c0cdce3f2bf5783008993cdba4de11fc91189e5c6
+    image: ghcr.io/duskbotai/duskbot:v0.2.44@sha256:49662719579bfb626dc98bb402a6e535b5e38aee6586e4de8c690adeb392a0e4
     user: "1000:1000"
     restart: on-failure
     stop_grace_period: 30s
@@ -73,7 +73,7 @@ services:
   # (over loopback, as the owner) and prints it to the app's log, with a new one before each
   # expires. Once a device is paired it prints nothing more, unless every device is removed.
   pairing:
-    image: ghcr.io/duskbotai/duskbot:v0.2.42@sha256:f9a7cd94a1c6543b6910969c0cdce3f2bf5783008993cdba4de11fc91189e5c6
+    image: ghcr.io/duskbotai/duskbot:v0.2.44@sha256:49662719579bfb626dc98bb402a6e535b5e38aee6586e4de8c690adeb392a0e4
     network_mode: "service:server"
     user: "1000:1000"
     restart: on-failure
