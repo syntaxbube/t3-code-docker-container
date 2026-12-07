@@ -183,9 +183,9 @@ jobs:
         run: |
           # The dashboard first, so the server tag that the updater looks for never exists alone.
           for image in mem0-dashboard mem0-server; do
+            # The images are loaded into Docker to be tested, so they are Docker (not OCI) manifests,
+            # which can't carry index annotations; each image's labels name the source and license.
             docker buildx imagetools create \
-              --annotation "index:org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
-              --annotation "index:org.opencontainers.image.licenses=Apache-2.0" \
               --tag "ghcr.io/$OWNER/$image:$VERSION" \
               "ghcr.io/$OWNER/$image:$VERSION-amd64" "ghcr.io/$OWNER/$image:$VERSION-arm64"
             docker buildx imagetools inspect "ghcr.io/$OWNER/$image:$VERSION" >> "$GITHUB_STEP_SUMMARY"
