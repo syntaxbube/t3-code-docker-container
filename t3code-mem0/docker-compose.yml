@@ -13,7 +13,7 @@ services:
   # Upstream publishes no current images; these are built from the upstream release tag with
   # the upstream Dockerfiles (.github/workflows/mem0-image.yml).
   server:
-    image: ghcr.io/syntaxbube/mem0-server:2.2.1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    image: ghcr.io/syntaxbube/mem0-server:2.2.1@sha256:8ff619aa7738fd3b6a56183f8f84781d20fc04396073d649b456e28d4d564595
     user: "1000:1000"
     restart: on-failure
     stop_grace_period: 30s
@@ -61,7 +61,7 @@ services:
       retries: 6
       start_period: 30s
   dashboard:
-    image: ghcr.io/syntaxbube/mem0-dashboard:2.2.1@sha256:0000000000000000000000000000000000000000000000000000000000000000
+    image: ghcr.io/syntaxbube/mem0-dashboard:2.2.1@sha256:bdc79a50a4cb8cc836a5559c1f122d433dbf648dbda38111b462188e64e98bb1
     restart: on-failure
     environment:
       # The browser calls the API on the dashboard's own address (no cross-origin requests),
