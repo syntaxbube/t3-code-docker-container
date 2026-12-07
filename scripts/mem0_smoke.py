@@ -185,7 +185,12 @@ def main():
         check(cookie.startswith('mem0_refresh_token='), 'the renewal stores a new sign-in cookie')
         auth = {'authorization': f'Bearer {tokens["access_token"]}'}
 
-        # Setup wizard, step 2: the AI provider, its key used for the model and for embeddings.
+        # Setup wizard, step 2: it asks for a key only if the server reports none.
+        status, _, current = edge.request('GET', '/mem0-api/configure', headers=auth)
+        current = current.get('effective_config') or current.get('config') or current
+        check(status == 200 and not current['llm']['config'].get('api_key'),
+              f'a new install has no AI key, so the wizard asks for one (HTTP {status}: {str(current)[:300]})')
+        # The wizard saves the provider, with its key used for the model and for embeddings.
         provider = {'version': 'v1.1',
                     'llm': {'provider': 'openai', 'config': {'model': 'gpt-5-mini', 'api_key': 'sk-smoke'}},
                     'embedder': {'provider': 'openai',

@@ -38,9 +38,12 @@ services:
       POSTGRES_COLLECTION_NAME: memories
       JWT_SECRET: ${APP_SEED}
       DASHBOARD_URL: http://${DEVICE_DOMAIN_NAME}:8871
-      # The AI provider and its key are set in the setup wizard and saved in the database. An
-      # empty key (not an unset one) lets the server start before then.
-      OPENAI_API_KEY: ""
+      # The AI provider and its key are set in the setup wizard and saved in the database. Until
+      # then the OpenAI SDK refuses to create a client without some credential, which crashes
+      # the server at startup. A placeholder admin key satisfies that check without showing up
+      # as a configured key (OPENAI_API_KEY would make the wizard skip asking for one); once
+      # the wizard saves a real key, requests use it.
+      OPENAI_ADMIN_KEY: not-configured
       MEM0_TELEMETRY: "false"
     volumes:
       - ${APP_DATA_DIR}/data/server:/app/history

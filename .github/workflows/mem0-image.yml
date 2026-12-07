@@ -91,6 +91,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.build == 'true'
     strategy:
+      fail-fast: false
       matrix:
         include:
           - arch: amd64
