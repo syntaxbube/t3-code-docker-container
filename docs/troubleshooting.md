@@ -31,6 +31,14 @@ These providers require your own accounts and are subject to their own access ru
 
 **Disconnect** turns off remote access and restarts the server, but keeps the CLI authorization. Linking is separate from the LAN web UI because upstream applies sign-in-domain restrictions. Successful device approval alone is not proof of external reachability; verify it through your own account and network.
 
+## The built-in browser does not work
+
+Update the app first: packages up to `0.1.15-umbrel.1` lack the system libraries the browser needs and report `This host is missing libraries T3's browser needs`. The `t3 browser setup` command in that message needs root, which the app does not have.
+
+The first use downloads headless Chrome (about 130 MB), so T3 may ask you to try again in a minute.
+
+Chrome's own sandbox is off in this package because Docker does not allow it. The container still separates pages from your Umbrel host, but not from your projects and provider credentials inside the app, so avoid opening sites you do not trust.
+
 ## Where are projects and credentials stored?
 
 Store projects under `/home/node/projects`. The volume `${APP_DATA_DIR}/data/home` on the Umbrel host is mounted as `/home/node` and contains projects, history (`.t3`), provider credentials (`.codex`, `.claude`, `.claude.json`), Git identity, and SSH keys.

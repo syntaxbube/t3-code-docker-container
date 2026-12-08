@@ -51,6 +51,29 @@ start
 
 docker exec "$name" t3 --version
 docker exec "$name" sh -c 'test -x "$(readlink -f /usr/local/bin/t3)"; test -d /home/node/.t3-app/current/node_modules/@cursor/sdk'
+# T3 Code's built-in browser: launch the exact headless Chrome this T3 release downloads on
+# first use, so a missing library or a sandbox that cannot start fails here, not for users.
+docker exec -i "$name" python3 - <<'EOF'
+import io, os, platform, re, subprocess, tempfile, urllib.request, zipfile
+
+with open('/home/node/.t3-app/current/t3', 'rb') as release:
+    match = re.search(rb'`(\d+\.\d+\.\d+\.\d+)`,[\w$]+=\{linux64:\{bytes:', release.read())
+assert match, "Cannot find T3's pinned browser version in the t3 executable; update scripts/smoke.sh"
+version = match[1].decode()
+target = {'x86_64': 'linux64', 'aarch64': 'linux-arm64'}[platform.machine()]
+url = f'https://storage.googleapis.com/chrome-for-testing-public/{version}/{target}/chrome-headless-shell-{target}.zip'
+with tempfile.TemporaryDirectory() as work:
+    with urllib.request.urlopen(url, timeout=300) as response:
+        zipfile.ZipFile(io.BytesIO(response.read())).extractall(work)
+    chrome = f'{work}/chrome-headless-shell-{target}/chrome-headless-shell'
+    os.chmod(chrome, 0o755)
+    sandbox = ['--no-sandbox'] if os.environ.get('T3CODE_SERVER_BROWSER_SANDBOX') == '0' else []
+    subprocess.run([chrome, *sandbox, '--headless', '--disable-gpu', f'--user-data-dir={work}/profile',
+                    f'--screenshot={work}/page.png', 'data:text/html,<h1>smoke</h1>'], check=True, timeout=120)
+    assert os.path.getsize(f'{work}/page.png') > 0
+assert subprocess.check_output(['fc-match', '--format=%{file}', 'sans-serif']), 'No system font'
+print(f'Headless Chrome {version} renders a page.')
+EOF
 # Verify the released CLI exposes Connect without requiring a user account.
 docker exec "$name" t3 connect status --json | jq -e '.relayClient.status == "available"' >/dev/null
 # Setup device codes must not be accessible without the separate app password.
