@@ -5,7 +5,7 @@ services:
       APP_HOST: t3code-t3-code_server_1
       APP_PORT: 8080
   server:
-    image: ghcr.io/syntaxbube/t3-code-docker-container:0.1.15-umbrel.1@sha256:d98b20d7daee90f0a5bdb1bb5054df6b8f4276c4feffbdffb7744e89a252a897
+    image: ghcr.io/syntaxbube/t3-code-docker-container:0.1.15-umbrel.2@sha256:7dccac06a6f568e79e87108bf611a2b76350b1fbc6195f677bf97186f6f8012b
     restart: on-failure
     user: "1000:1000"
     init: true
