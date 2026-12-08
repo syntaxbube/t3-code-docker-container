@@ -11,6 +11,7 @@ are recreated.
 """
 import http.client
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -29,6 +30,10 @@ PASSWORD = 'smoke-test-password'
 MEMORY = 'Loves green tea'
 # The address a browser uses for the app on Umbrel; redirects must keep it.
 HOST = 'umbrel.local:8871'
+# The only API routes that answer without a key or sign-in. Umbrel's login covers register;
+# the rest of /mem0-api relies on Mem0's own auth.
+PUBLIC_ROUTES = {('GET', '/auth/setup-status'), ('POST', '/auth/register'),
+                 ('POST', '/auth/login'), ('POST', '/auth/refresh')}
 
 # OpenAI stand-in: embeddings are hashed bags of words (so related texts are close), and every
 # chat completion extracts the same memory, in the JSON shape mem0's add() asks for.
@@ -170,10 +175,38 @@ def main():
         status, _, setup = edge.request('GET', '/mem0-api/auth/setup-status')
         check(status == 200 and setup == {'needsSetup': True}, 'the API answers under /mem0-api')
 
+        # Umbrel's login guards /mem0-api/auth/register by path. The server decodes %2F and %5C,
+        # so the edge must refuse them, or an encoded path would reach register unguarded.
+        for path in ('/mem0-api/auth%2Fregister', '/mem0-api/auth%2fregister', '/mem0-api/auth%5Cregister'):
+            status, _, _ = edge.request('POST', path, {'name': 'Intruder', 'email': 'intruder@example.com',
+                                                       'password': 'intruder-password'})
+            check(status == 400, f'the edge refuses the encoded path {path} (HTTP {status})')
+        status, _, setup = edge.request('GET', '/mem0-api/auth/setup-status?next=a%2Fb')
+        check(status == 200 and setup == {'needsSetup': True}, 'an encoded slash in a query string still works')
+
+        # Everything under /mem0-api but register skips Umbrel's login, so Mem0 itself must
+        # refuse anonymous callers on every route but the sign-in ones. This catches an update
+        # that adds an open route.
+        status, _, spec = edge.request('GET', '/mem0-api/openapi.json')
+        check(status == 200 and spec.get('paths'), 'the API publishes its routes')
+        open_routes = []
+        for path, methods in spec['paths'].items():
+            for method in methods:
+                if (method.upper(), path) in PUBLIC_ROUTES:
+                    continue
+                concrete = re.sub(r'\{[^}]+\}', 'user', path)
+                status, _, _ = edge.request(method.upper(), f'/mem0-api{concrete}')
+                if status != 401:
+                    open_routes.append(f'{method.upper()} {path}: HTTP {status}')
+        check(not open_routes, f'every route but sign-in needs a key or a sign-in {open_routes}')
+
         # Setup wizard, step 1: the admin account.
         status, _, tokens = edge.request('POST', '/mem0-api/auth/register',
                                          {'name': 'Owner', 'email': EMAIL, 'password': PASSWORD})
         check(status == 200 and tokens.get('refresh_token'), f'the wizard creates the admin (HTTP {status})')
+        status, _, _ = edge.request('POST', '/mem0-api/auth/register',
+                                    {'name': 'Second', 'email': 'second@example.com', 'password': PASSWORD})
+        check(status == 403, f'registration closes once the admin exists (HTTP {status})')
         status, headers, _ = edge.request('PUT', '/api/auth/refresh', {'refresh_token': tokens['refresh_token']})
         cookie = headers.get('set-cookie', '')
         check(status == 200 and cookie.startswith('mem0_refresh_token='), 'the dashboard stores the sign-in cookie')

@@ -103,6 +103,11 @@ services:
           redir /mem0-api /mem0-api/docs
           redir /mem0-api/ /mem0-api/docs
           handle_path /mem0-api/* {
+            # The server decodes %2F and %5C in a path, so /mem0-api/auth%2Fregister would
+            # reach /auth/register without matching the app proxy's blacklist. No API route
+            # needs an encoded slash in its path; query strings are not affected.
+            @encoded_slash expression `{http.request.orig_uri}.matches("^[^?]*%(?i:2f|5c)")`
+            respond @encoded_slash "Encoded slashes are not allowed in API paths." 400
             reverse_proxy t3code-mem0_server_1:8000
           }
           handle {
