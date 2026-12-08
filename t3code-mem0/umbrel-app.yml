@@ -1,0 +1,46 @@
+manifestVersion: 1
+id: t3code-mem0
+category: ai
+name: Mem0
+version: "2.2.1-umbrel.1"
+tagline: Long-term memory for your AI agents and apps
+icon: https://raw.githubusercontent.com/mem0ai/mem0/v2.2.1/server/dashboard/public/android-chrome-512x512.png
+description: >-
+  Mem0 gives AI agents and assistants a memory that lasts between conversations.
+  Your agents send it what users say; Mem0 picks out the facts worth keeping,
+  stores them, and finds the relevant ones again when an agent searches. This is
+  the self-hosted Mem0 server with its dashboard, where you browse and search
+  memories, see every API request, and manage API keys. Memories are stored in
+  a PostgreSQL database with pgvector on your Umbrel.
+
+
+  On first open, a setup wizard creates your admin account and asks for an AI
+  provider and its API key. Mem0 uses one model to pick out memories and an
+  embedding model to search them, and the wizard uses your key for both, so
+  choose OpenAI (the default) or Google Gemini. Anthropic models are supported
+  too, but need a separate OpenAI or Gemini key for embeddings, which can only
+  be set through the API (POST /configure). Provider usage may cost money.
+
+
+  Connect agents with an API key from the dashboard's API Keys page. The REST
+  API is at http://umbrel.local:8871/mem0-api with the key in the X-API-Key
+  header, and its documentation is at /mem0-api/docs. Apps on this Umbrel can
+  also use http://t3code-mem0_edge_1:8080/mem0-api.
+
+
+  The images are built from Mem0's release source by this store, because Mem0
+  does not publish current server images. Anonymous usage statistics are off.
+releaseNotes: >-
+  Initial release.
+developer: "Mem0 (upstream); packaged by syntaxbube"
+website: https://mem0.ai
+dependencies: []
+repo: https://github.com/mem0ai/mem0
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8871
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

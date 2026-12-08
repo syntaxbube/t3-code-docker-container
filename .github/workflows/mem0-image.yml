@@ -1,0 +1,192 @@
+name: Mem0 images
+# Mem0 publishes no current images of its self-hosted server and dashboard (server/ in its
+# repository; its docker compose builds them from source). This workflow builds both from the
+# upstream release tag with the upstream Dockerfiles, unmodified, on native AMD64 and ARM64
+# runners, tests them with scripts/mem0_smoke.py, and publishes ghcr.io/<owner>/mem0-server
+# and mem0-dashboard as multi-platform images. The Update apps workflow then pins the new tag
+# like any other upstream image.
+#
+# The daily run builds the latest upstream release (a vX.Y.Z tag; Mem0's other packages have
+# prefixed tags) if it is not published here yet. A manual run builds a given version, or
+# rebuilds one that exists. Pull requests that change this workflow or the smoke test always
+# build; from this repository they also publish a version that is missing, so the pull request
+# that adds a version can pin it.
+#
+# Mem0 is Apache-2.0. The images are built from the unmodified source; Mem0's LICENSE is added
+# to each (/app/LICENSE in the server, /app/public/LICENSE in the dashboard), as the license
+# asks of redistributed copies.
+on:
+  schedule:
+    - cron: '23 3 * * *'  # before Update apps
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Mem0 version to build, such as 2.2.1; empty builds the latest release'
+        required: false
+        default: ''
+      force:
+        description: 'Rebuild even if the version is already published'
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - '.github/workflows/mem0-image.yml'
+      - 'scripts/mem0_smoke.py'
+      - 'scripts/docker_push.sh'
+      - 't3code-mem0/docker-compose.yml'
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: mem0-image-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  UPSTREAM: mem0ai/mem0
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      build: ${{ steps.plan.outputs.build }}
+      push: ${{ steps.plan.outputs.push }}
+      owner: ${{ steps.plan.outputs.owner }}
+    steps:
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+          FORCE: ${{ inputs.force }}
+          EVENT: ${{ github.event_name }}
+          SAME_REPO: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          version="${INPUT_VERSION#v}"
+          if [ -z "$version" ]; then
+            # The newest stable Python SDK release; the server ships in the same tag.
+            version=$(gh release list --repo "$UPSTREAM" --limit 100 --exclude-drafts --exclude-pre-releases \
+              --json tagName --jq '.[].tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -n 1)
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a release version: $version"; exit 1; }
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/mem0"
+          published=false
+          if docker buildx imagetools inspect "$image-server:$version" >/dev/null 2>&1 \
+            && docker buildx imagetools inspect "$image-dashboard:$version" >/dev/null 2>&1; then
+            published=true
+          fi
+          push=false
+          if [ "$SAME_REPO" = true ] && { [ "$published" = false ] || [ "$FORCE" = true ]; }; then push=true; fi
+          build=$push
+          if [ "$EVENT" = pull_request ]; then build=true; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "push=$push" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "Mem0 $version: published=$published build=$build push=$push" >> "$GITHUB_STEP_SUMMARY"
+  build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      OWNER: ${{ needs.plan.outputs.owner }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: store
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: v${{ needs.plan.outputs.version }}
+          path: upstream
+      - name: Add Mem0's license to both images
+        run: |
+          cp upstream/LICENSE upstream/server/LICENSE
+          cp upstream/LICENSE upstream/server/dashboard/public/LICENSE
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the server
+        uses: docker/build-push-action@v6
+        with:
+          context: upstream/server
+          file: upstream/server/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          provenance: false
+          load: true
+          tags: ghcr.io/${{ needs.plan.outputs.owner }}/mem0-server:${{ needs.plan.outputs.version }}-${{ matrix.arch }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.plan.outputs.version }}
+            org.opencontainers.image.licenses=Apache-2.0
+            org.opencontainers.image.description=Mem0 ${{ needs.plan.outputs.version }} self-hosted server, built unmodified from https://github.com/${{ env.UPSTREAM }} (tag v${{ needs.plan.outputs.version }}, server/Dockerfile) by syntaxbube's App Store, with Mem0's LICENSE added.
+          cache-from: type=gha,scope=mem0-server-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=mem0-server-${{ matrix.arch }}
+      - name: Build the dashboard
+        uses: docker/build-push-action@v6
+        with:
+          context: upstream/server/dashboard
+          file: upstream/server/dashboard/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          provenance: false
+          load: true
+          tags: ghcr.io/${{ needs.plan.outputs.owner }}/mem0-dashboard:${{ needs.plan.outputs.version }}-${{ matrix.arch }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.plan.outputs.version }}
+            org.opencontainers.image.licenses=Apache-2.0
+            org.opencontainers.image.description=Mem0 ${{ needs.plan.outputs.version }} self-hosted dashboard, built unmodified from https://github.com/${{ env.UPSTREAM }} (tag v${{ needs.plan.outputs.version }}, server/dashboard/Dockerfile) by syntaxbube's App Store, with Mem0's LICENSE added.
+          cache-from: type=gha,scope=mem0-dashboard-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=mem0-dashboard-${{ matrix.arch }}
+      - name: Set up, sign in, and add and search a memory, as on Umbrel
+        run: |
+          python3 -m pip install --quiet PyYAML
+          python3 store/scripts/mem0_smoke.py "ghcr.io/$OWNER/mem0-server:$VERSION-$ARCH" \
+            "ghcr.io/$OWNER/mem0-dashboard:$VERSION-$ARCH" "$VERSION"
+      - uses: docker/login-action@v3
+        if: needs.plan.outputs.push == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the images
+        if: needs.plan.outputs.push == 'true'
+        run: |
+          bash store/scripts/docker_push.sh "ghcr.io/$OWNER/mem0-server:$VERSION-$ARCH"
+          bash store/scripts/docker_push.sh "ghcr.io/$OWNER/mem0-dashboard:$VERSION-$ARCH"
+  publish:
+    needs: [plan, build]
+    if: needs.plan.outputs.push == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      OWNER: ${{ needs.plan.outputs.owner }}
+    steps:
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish multi-platform images
+        run: |
+          # The dashboard first, so the server tag that the updater looks for never exists alone.
+          for image in mem0-dashboard mem0-server; do
+            # The images are loaded into Docker to be tested, so they are Docker (not OCI) manifests,
+            # which can't carry index annotations; each image's labels name the source and license.
+            docker buildx imagetools create \
+              --tag "ghcr.io/$OWNER/$image:$VERSION" \
+              "ghcr.io/$OWNER/$image:$VERSION-amd64" "ghcr.io/$OWNER/$image:$VERSION-arm64"
+            docker buildx imagetools inspect "ghcr.io/$OWNER/$image:$VERSION" >> "$GITHUB_STEP_SUMMARY"
+          done

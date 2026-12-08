@@ -30,7 +30,7 @@ The workflow uses the built-in `GITHUB_TOKEN` for repository reads and package p
 
 ## Other apps: updates and image checks
 
-Every app except T3 Code runs its developer's image unchanged, pinned by tag and digest; Pelican Panel's container edits a few of the image's files when it starts. Nothing is built here, so CI does two things for these apps. Anysub is the one exception, covered below.
+Every app except T3 Code runs its developer's image unchanged, pinned by tag and digest; Pelican Panel's container edits a few of the image's files when it starts. Nothing is built here, so CI does two things for these apps. Anysub and Mem0 are the exceptions, covered below.
 
 **[Update apps](../.github/workflows/update-apps.yml)** runs daily at 04:41 UTC, or from **Actions → Update apps → Run workflow**. For each app it looks for a newer stable tag of every image, using the rules in [`scripts/app-updates.yml`](../scripts/app-updates.yml):
 
@@ -60,12 +60,25 @@ Anysub is AGPL-3.0, so the modified images must come with their corresponding so
 - **Pull requests** that change the workflow build both images. From this repository they also publish a missing version, so the pull request that adds a version can pin it.
 - **Package visibility:** the two GHCR packages must be public, or Umbrel can't pull them. GitHub creates new packages as private: set each one to public once, under the package's settings.
 
+### Mem0's images
+
+Mem0 publishes no current images of its self-hosted server (its Docker Hub images are from 2025, and its docker compose builds from source). [Mem0 images](../.github/workflows/mem0-image.yml) builds the server and the dashboard from the upstream release tag (`vX.Y.Z`, the Python SDK release; Mem0's other packages use prefixed tags) with the upstream Dockerfiles, unmodified, on native AMD64 and ARM64 runners, and publishes `ghcr.io/syntaxbube/mem0-server` and `mem0-dashboard` as multi-platform images. Mem0 is Apache-2.0; its `LICENSE` is added to both images.
+
+Before pushing, each architecture runs [`scripts/mem0_smoke.py`](../scripts/mem0_smoke.py): it starts `t3code-mem0/docker-compose.yml` as umbrelOS would, with the new images and a stand-in for the OpenAI API, goes through the setup wizard's requests, signs in to the dashboard, creates an API key, adds and searches a memory, and checks it all survives recreating the containers. It also checks that the server image installed the mem0ai version of the tag, since upstream's Dockerfile installs mem0ai from PyPI.
+
+- **Daily at 03:23 UTC**, before Update apps, it builds the latest upstream release if it isn't published yet. Update apps then pins it like any other image and opens the usual pull request.
+- **By hand:** **Actions → Mem0 images → Run workflow** builds a given version, and *force* rebuilds one that is already published.
+- **Pull requests** that change the workflow, the smoke test or the app's compose file build and test both images. From this repository they also publish a missing version.
+- **Package visibility:** the two GHCR packages must be public, or Umbrel can't pull them. Set each one to public once, under the package's settings.
+
+The app serves the dashboard and the API on one port through a Caddy `edge` service: the API is under `/mem0-api` (the dashboard's browser code is pointed there with `NEXT_PUBLIC_API_URL`), so there are no cross-origin requests. Umbrel's login covers the dashboard and the first-admin registration; the rest of `/mem0-api` skips it and relies on Mem0's own API keys and sign-in. Two parts of the setup keep that safe, and the smoke test checks both. The edge refuses `%2F` and `%5C` in API paths, because the server decodes them and `/mem0-api/auth%2Fregister` would otherwise slip past the app proxy's blacklist. Every route in the API's OpenAPI schema, except setup status, register, login and refresh, must answer 401 without a key, so an update that adds an open route fails the build. The smoke test runs without Umbrel's app proxy: after an install on a real Umbrel, check by hand that `/mem0-api/auth/register` asks for the Umbrel login. Mem0 rate-limits sign-ins per client address, and every request reaches it from the edge, so the limits (10 logins and 5 registrations a minute) apply to all clients together. That is deliberate: per-client limits would mean trusting `X-Forwarded-For`, which a client could forge if the app proxy passes it through.
+
 ## Licensing rules for the image
 
 - **Never bake proprietary software into the published image.** Claude Code is "All rights reserved" (Anthropic) and is installed at runtime into the user's volume by `container/claude-install.mjs`. T3 Code's release bundles proprietary libraries (Cursor's SDK and Anthropic's Claude Agent SDK, compiled into `t3`), so the image does not contain T3 Code at all: the Dockerfile's `t3` stage verifies the pinned release archive and records its URL and checksum in `/usr/local/share/t3-umbrel/t3-release.json`, `/usr/local/bin/t3` links to `/home/node/.t3-app/current/t3`, and `container/t3-install.mjs` downloads and unpacks the release there before `start.mjs` starts T3 Code. `scripts/smoke.sh` fails if Claude Code, T3 Code or either SDK appears in the image.
 - Keep `LICENSE`, `THIRD_PARTY_NOTICES.md` and `licenses/` in the image (`/usr/share/licenses/t3-umbrel/`). Update them when adding or upgrading a bundled component, and check each new component's license allows redistribution before adding it to the Dockerfile.
 - The upstream T3 archive is not redistributed; users download it unmodified from T3 Code's GitHub releases. A T3 Code update changes the pinned URL and checksum, which makes each install download the new release on its next start.
-- **Store apps** use their developers' published images and are not redistributed. An image this project builds or republishes (today only Anysub's) must meet its license: for Anysub (AGPL-3.0), that means the modification notice and the corresponding source release described above.
+- **Store apps** use their developers' published images and are not redistributed. An image this project builds or republishes (today Anysub's and Mem0's) must meet its license: for Anysub (AGPL-3.0), that means the modification notice and the corresponding source release described above; for Mem0 (Apache-2.0), a copy of its license in each image.
 
 ## Image publishing and manual releases
 
