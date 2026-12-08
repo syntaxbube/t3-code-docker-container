@@ -65,6 +65,7 @@ Use Codex and Claude Code through T3 Code on your Umbrel server. Projects and cr
 
 - Use Codex or Claude Code in T3 Code's browser interface after enabling the provider in settings.
 - Install on an AMD64 or ARM64 Umbrel machine. The backend does not publish a port directly on the host.
+- Use T3 Code's built-in browser without extra setup. T3 downloads headless Chrome (about 130 MB) the first time it is used.
 - Keep projects, conversation history, settings, and provider credentials across container recreation and app updates.
 - Link T3 Connect if you want to access the server remotely from supported clients.
 - Get container releases built and smoke-tested for both architectures. GitHub Actions also checks for new stable T3 Code releases.

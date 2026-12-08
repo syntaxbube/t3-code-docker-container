@@ -81,7 +81,16 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
     && apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl git openssh-client ripgrep python3 make g++ \
-    libatomic1 libsecret-1-0 procps
+    libatomic1 libsecret-1-0 procps \
+    libnss3 libglib2.0-0 libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libdbus-1-3 \
+    libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 \
+    libxkbcommon0 libgbm1 libasound2 libexpat1 fontconfig fonts-liberation
+# The libraries and fonts after procps are what `t3 browser setup` would install for T3
+# Code's built-in browser; the app runs unprivileged, so it cannot install them itself. T3
+# downloads the browser (headless Chrome) on first use. Chrome's own sandbox needs user
+# namespaces, which Docker's default seccomp profile denies, so it is turned off and the
+# container is the isolation boundary.
+ENV T3CODE_SERVER_BROWSER_SANDBOX=0
 # Claude Code is proprietary (Anthropic, all rights reserved) and is deliberately NOT
 # bundled in this image. On first start it is downloaded from npm into the user's own
 # persistent home (see container/claude-install.mjs), so each user obtains it from
