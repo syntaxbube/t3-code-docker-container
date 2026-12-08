@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: T3 Code
-version: "0.1.15-umbrel.1"
+version: "0.1.15-umbrel.2"
 tagline: Run Codex and Claude on your Umbrel
 icon: https://raw.githubusercontent.com/syntaxbube/t3-code-docker-container/main/assets/icon.svg
 description: >-
@@ -34,8 +34,11 @@ description: >-
   This community package is independently maintained and is not an official
   T3 Tools or Umbrel release.
 releaseNotes: >-
-  Updated T3 Code to stable release 0.1.15. Both Linux architectures passed
-  container smoke tests before publication. Codex and Claude versions are unchanged.
+  T3 Code's built-in browser now works without extra setup. The image includes
+  the libraries and fonts it needs; T3 downloads headless Chrome (about 130 MB)
+  the first time you use it. Chrome's own sandbox is off because Docker does
+  not allow it, so avoid opening sites you do not trust. T3 Code, Codex and
+  Claude versions are unchanged.
 developer: "T3 Tools Inc. (upstream); packaged by syntaxbube"
 website: https://t3.codes
 dependencies: []
