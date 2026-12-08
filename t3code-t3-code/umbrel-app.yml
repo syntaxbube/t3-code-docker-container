@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: developer
 name: T3 Code
-version: "0.1.14-umbrel.3"
+version: "0.1.15-umbrel.1"
 tagline: Run Codex and Claude on your Umbrel
 icon: https://raw.githubusercontent.com/syntaxbube/t3-code-docker-container/main/assets/icon.svg
 description: >-
@@ -34,12 +34,8 @@ description: >-
   This community package is independently maintained and is not an official
   T3 Tools or Umbrel release.
 releaseNotes: >-
-  T3 Code is no longer bundled in the image, because its release includes
-  proprietary libraries that this package may not redistribute. After this
-  update, the app downloads the official T3 Code release (about 180 MB) into
-  your own storage before starting, and shows a message until it is ready.
-  Your projects and settings are kept. T3 Code, Codex and Claude versions are
-  unchanged.
+  Updated T3 Code to stable release 0.1.15. Both Linux architectures passed
+  container smoke tests before publication. Codex and Claude versions are unchanged.
 developer: "T3 Tools Inc. (upstream); packaged by syntaxbube"
 website: https://t3.codes
 dependencies: []
