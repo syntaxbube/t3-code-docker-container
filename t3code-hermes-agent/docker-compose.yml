@@ -1,0 +1,40 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-hermes-agent_server_1
+      APP_PORT: 9120
+  # The -desktop image: upstream's image plus the Agent Screen desktop (TigerVNC, Xfce) and the
+  # distro Chromium. Every image already has Playwright's full Chromium, FFmpeg, ripgrep, Node.js,
+  # Git and the Docker CLI. Nothing of the desktop runs until an agent opens a screen.
+  server:
+    image: nousresearch/hermes-agent:v1.0.0-desktop@sha256:abc668a013934b679b1306f955ea3f069920a34d419b5252244bc07e8aba6b98
+    # No `user:` and no `init:`. The image's entrypoint is s6-overlay's /init, which must be PID 1
+    # and start as root: it gives the data folder to the hermes user (remapped to HERMES_UID/GID),
+    # then runs the gateway and every tool as that user, and reaps the browsers' exited processes.
+    restart: on-failure
+    stop_grace_period: 30s
+    # Chromium needs more shared memory than Docker's 64 MB default (upstream's troubleshooting).
+    shm_size: 1g
+    environment:
+      HERMES_UID: "1000"
+      HERMES_GID: "1000"
+      # The Webapp refuses to listen beyond loopback without a sign-in provider. This is the
+      # bundled username and password one, with Umbrel's app password; the signing secret keeps
+      # browsers signed in across restarts.
+      HERMES_DASHBOARD_BASIC_AUTH_USERNAME: admin
+      HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: ${APP_PASSWORD}
+      HERMES_DASHBOARD_BASIC_AUTH_SECRET: ${APP_SEED}
+    volumes:
+      - ${APP_DATA_DIR}/data/hermes:/opt/data
+    # The Webapp's address is only read from config.yaml, so it is set on every start, in case it
+    # was changed: Umbrel's app proxy reaches it in another container, so it listens on 0.0.0.0.
+    # The image's wrapper runs this as the hermes user, and `gateway run` hands the gateway to s6.
+    command:
+      - sh
+      - -c
+      - >-
+        hermes config set webapp.enabled true &&
+        hermes config set webapp.host 0.0.0.0 &&
+        hermes config set webapp.port 9120 &&
+        exec hermes gateway run

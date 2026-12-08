@@ -40,6 +40,8 @@ Every app except T3 Code runs its developer's image unchanged, pinned by tag and
 - **New version of the app's own image:** the package version becomes `<version>-umbrel.1`.
 - **Only a database or sidecar changed:** the `-umbrel.N` revision goes up by one.
 - **Pull requests:** each app with an update gets one pull request on an `update-apps/<app>` branch. It contains the new tags pinned by digest, release notes and the image check results. If the checks fail, the pull request is a draft. Closing a pull request without merging declines that update, and the workflow won't reopen it.
+- **Automatic merges:** an app marked `auto_merge` (today only Hermes Agent, which is meant to stay on the latest release) has its pull request merged by the workflow when every check passed. A failed check leaves a draft for a maintainer as usual. If the merge itself fails, the run logs a warning and the pull request stays open.
+- **Hermes Agent:** the app uses upstream's `vX.Y.Z-desktop` images, which add the Agent Screen desktop to the regular image, so the tag rule only matches those. Release candidates and canaries have other tag shapes and are never picked.
 - **Valheim:** its image is only tagged by commit, so it's updated by hand.
 - **Pelican Panel:** upstream only publishes release candidates (`v1.0.0-rc.N`), which the tag rules can't order, so the whole app, including its Docker CLI sidecar, is updated by hand. When you bump it, boot it: its panel edits a few upstream PHP files at startup so it works by IP address (see the comment in its `docker-compose.yml`), and stops with `Cannot patch` if upstream changed those lines.
 

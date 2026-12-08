@@ -1,0 +1,51 @@
+manifestVersion: 1
+id: t3code-hermes-agent
+category: ai
+name: Hermes Agent
+version: "1.0.0-umbrel.1"
+tagline: The AI agent from Nous Research that grows with you
+icon: https://raw.githubusercontent.com/NousResearch/hermes-agent/v1.0.0/apps/desktop/assets/icon.png
+description: >-
+  Hermes Agent is an open-source AI agent by Nous Research that runs on your
+  Umbrel. It chats with you in the browser, works in its own terminal, browses
+  the web, remembers what it learns, builds its own skills and runs scheduled
+  tasks. It can also answer you on Telegram, Discord, Slack, WhatsApp and
+  other chat apps, and keeps working when your computer is off.
+
+
+  To sign in, open the app and use the username admin and the password shown
+  in this app's details on Umbrel. A setup guide then connects your AI: sign in
+  with Nous Portal or a ChatGPT plan, or add an API key from OpenRouter,
+  Anthropic, OpenAI or another provider. Provider usage may cost money, and
+  what a subscription sign-in uses differs per provider (Claude needs a Max
+  plan with extra usage credits). To use the Ollama app on this Umbrel, add a
+  custom endpoint in Settings > Providers > Custom Endpoints with the address
+  http://ollama_ollama_1:11434/v1.
+
+
+  Everything the agent needs is included: a full Chromium for its browser
+  tools, the desktop for Agent Screen (watch the agent's browser and take over
+  for logins), FFmpeg, ripgrep, Node.js, Python and Git. Browser use needs at
+  least 2 GB of free memory. Agent Screen, the microphone and pasting images
+  need HTTPS, so they don't work when the app is opened over plain http.
+
+
+  The agent can run any command in its container and read everything in this
+  app's data, including your provider keys, so only give access to people you
+  trust. Updates to new Hermes Agent releases are published here
+  automatically.
+releaseNotes: >-
+  Initial release.
+developer: "Nous Research (upstream); packaged by syntaxbube"
+website: https://hermes-agent.nousresearch.com
+dependencies: []
+repo: https://github.com/NousResearch/hermes-agent
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8872
+gallery: []
+path: ""
+defaultUsername: "admin"
+defaultPassword: "$APP_PASSWORD"
+deterministicPassword: true
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container
