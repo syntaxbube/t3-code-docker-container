@@ -30,8 +30,8 @@ license, linked from the app's `repo` in its `umbrel-app.yml`. Note in particula
 - **Other upstream licenses** (checked against each app's repository): AGPL-3.0 (Glance,
   Pelican Panel, SillyTavern), GPL-3.0 (Homepage, ImmichFrame, Kavita, PairDrop, Unmanic),
   Apache-2.0 (Gatus, Grist, PufferPanel, Valheim server image), BSD-3-Clause (Healthchecks)
-  and MIT (Beszel, dashdot, Dozzle, Gotify, Jellystat, linkding, Minecraft Server Manager,
-  Paperclip, Scrutiny). This project runs their images unmodified, so their source offers
+  and MIT (Beszel, dashdot, Dozzle, Gotify, Hermes Agent, Jellystat, linkding, Minecraft
+  Server Manager, Paperclip, Scrutiny). This project runs their images unmodified, so their source offers
   are upstream's.
 - **Anysub** (AGPL-3.0) is the one exception: upstream publishes AMD64 images only, so this
   project builds ARM64 images with one change (the worker leaves out `torchcodec`) and

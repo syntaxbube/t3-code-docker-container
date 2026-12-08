@@ -1,7 +1,8 @@
 name: Update apps
 # Daily check for newer stable upstream images of every app except T3 Code (see update-t3.yml).
 # Each app with an update gets its own pull request with the new tags pinned by digest, a bumped
-# package version, and the App images checks run against the new images. Nothing merges itself.
+# package version, and the App images checks run against the new images. Only apps marked
+# auto_merge in scripts/app-updates.yml merge themselves, and only when every check passed.
 on:
   schedule:
     - cron: '41 4 * * *'
@@ -111,8 +112,17 @@ jobs:
           if [ -z "$number" ]; then
             draft=$([ "$CHECKS" = success ] || echo --draft)
             gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file /tmp/body.md $draft
+            number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           else
             gh pr edit "$number" --title "$TITLE" --body-file /tmp/body.md
             if [ "$CHECKS" = success ]; then gh pr ready "$number" || true; else gh pr ready "$number" --undo || true; fi
           fi
           echo "$TITLE: checks $CHECKS, branch $BRANCH" >> "$GITHUB_STEP_SUMMARY"
+          auto_merge=$(python3 -c 'import os, yaml; print(bool(yaml.safe_load(open("scripts/app-updates.yml"))["apps"][os.environ["APP"]].get("auto_merge")))')
+          if [ "$CHECKS" = success ] && [ "$auto_merge" = True ] && [ -n "$number" ]; then
+            if gh pr merge "$number" --merge; then
+              echo "$TITLE: merged automatically (auto_merge)" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::$TITLE: automatic merge failed; the pull request stays open for a maintainer."
+            fi
+          fi

@@ -52,6 +52,7 @@
 | **ImmichFrame** | Photo frame slideshow from your Immich library on any screen. | 8867 |
 | **Pelican Panel** | Game server panel, the successor of Pterodactyl, with Wings and the game eggs set up for you. ⚠️ Docker socket | 8868 |
 | **Mem0** | Long-term memory for AI agents and apps, with a dashboard and a REST API. Mem0 publishes no current server images, so this store builds them from its release source. | 8871 |
+| **Hermes Agent** | AI agent by Nous Research with its own browser, terminal, memory and scheduled tasks, in the browser and in chat apps. Updates to new releases on its own. | 8872 |
 
 Each app's description on Umbrel explains its first sign-in and setup. Apps marked ⚠️ need more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel; privileged apps can read hardware and drives. PufferPanel, Pelican Panel and Minecraft Server Manager stop their game servers when the app stops. Kavita, Unmanic and GameVault read media from your Umbrel Downloads folder.
 
