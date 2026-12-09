@@ -84,7 +84,13 @@ curl -fsS -o /dev/null -D "$tmpdir/connect-headers" -H "Origin: http://127.0.0.1
   --data 'password=smoke-test-password' "http://127.0.0.1:$port/umbrel/connect"
 connect_cookie=$(sed -n 's/^[Ss]et-[Cc]ookie: \(t3_umbrel_connect=[^;]*\).*/\1/p' "$tmpdir/connect-headers")
 test -n "$connect_cookie"
-curl -fsS -H "Cookie: $connect_cookie" "http://127.0.0.1:$port/umbrel/connect" | grep -q 'name="action"'
+# The first visit starts a `t3 connect status` read; the controls appear once it finishes.
+for attempt in $(seq 1 60); do
+  curl -fsS -H "Cookie: $connect_cookie" "http://127.0.0.1:$port/umbrel/connect" > "$tmpdir/connect.html"
+  grep -q 'name="action"' "$tmpdir/connect.html" && break
+  sleep 1
+done
+grep -q 'name="action"' "$tmpdir/connect.html"
 curl -fsS "http://127.0.0.1:$port/umbrel" | grep -q 'App password'
 
 # Exercise the real native CLI/database pairing contract through the gateway.
