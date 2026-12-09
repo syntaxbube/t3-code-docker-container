@@ -1,120 +1,257 @@
-import { spawn } from 'node:child_process';
-import { createFailureLimiter, createPasswordVerifier, isSameOrigin, PayloadTooLargeError, readBody } from './http-utils.mjs';
+import { execFile, spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { promisify } from 'node:util';
+import { createFailureLimiter, createPasswordVerifier, escapeHtml, isSameOrigin, parseCookies, PayloadTooLargeError, readBody } from './http-utils.mjs';
+import { PAGE_CSP, renderPage } from './page.mjs';
 
-const escape = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const run = promisify(execFile);
 
-export function createConnectController({ restart, launch = spawn }) {
+async function readConnectStatus() {
+  const { stdout } = await run('t3', ['connect', 'status', '--json'], { timeout: 30000, maxBuffer: 1024 * 1024, env: { ...process.env, NO_COLOR: '1' } });
+  return JSON.parse(stdout);
+}
+
+// Short summary of `t3 connect status --json` for the setup and Connect pages.
+export function summarizeConnect(status) {
+  if (!status) return null;
+  if (status.revoked) return { label: 'Authorization revoked, link again', tone: 'err' };
+  if (!status.desired) return { label: 'Off', tone: '' };
+  if (!status.authenticated || !status.linked) return { label: 'On, waiting for sign-in', tone: 'warn' };
+  const reach = status.reachability?.status;
+  if (reach === 'reachable') return { label: 'On, reachable', tone: 'ok' };
+  return { label: reach ? `On, ${reach}` : 'On, reachability not checked', tone: 'warn' };
+}
+
+// `t3 connect link --headless` prints "Open on any device:", the URL on the next line, then "Code: XXXX".
+export function parseDeviceAuthorization(output) {
+  const code = [...output.matchAll(/^Code:\s*(\S+)/gm)].at(-1)?.[1] ?? null;
+  const urls = [...new Set((output.match(/https:\/\/[^\s<>"']+/g) ?? []).map(u => u.replace(/[.,);]+$/, '')).filter(Boolean))];
+  return { code, url: urls.at(-1) ?? null };
+}
+
+export function createConnectController({ restart, launch = spawn, readStatus = readConnectStatus, statusMaxAgeMs = 60_000 }) {
   let child;
-  let output = 'Select Status to check saved setup, or Link to sign in.';
-  let running = false;
+  let output = '';
+  let action = null;
+  // idle | waiting | restarting | done | failed
+  let phase = 'idle';
+  let status = null;
+  let checkedAt = 0;
+  let checking = null;
+
+  const checkStatus = ({ maxAgeMs = 0 } = {}) => {
+    if (checking) return checking;
+    if (child || Date.now() - checkedAt < maxAgeMs) return Promise.resolve(status);
+    checking = readStatus()
+      .then(result => { status = result; })
+      .catch(() => {})
+      .finally(() => { checkedAt = Date.now(); checking = null; })
+      .then(() => status);
+    return checking;
+  };
+
   return {
-    snapshot: () => ({ running, output }),
+    snapshot: () => ({ running: Boolean(child), action, phase, output, status, checking: Boolean(checking), checkedAt }),
+    // Starts a refresh when the saved status is old; returns the status known now.
+    summary() {
+      void checkStatus({ maxAgeMs: statusMaxAgeMs });
+      return summarizeConnect(status);
+    },
+    checkStatus,
     stop: () => child?.kill('SIGTERM'),
-    run(action) {
-      if (running) return;
-      const args = { link: ['link', '--headless'], status: ['status', '--json'], unlink: ['unlink'] }[action];
+    run(next) {
+      if (child) return;
+      const args = { link: ['link', '--headless'], unlink: ['unlink'] }[next];
       if (!args) throw new Error('Unknown Connect action');
-      running = true;
+      action = next;
+      phase = 'waiting';
       output = 'Starting T3 Connect…\n';
-      child = launch('t3', ['connect', ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1' } });
+      const current = launch('t3', ['connect', ...args], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1' } });
+      child = current;
       const append = data => { output = (output + data.toString().replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')).slice(-32768); };
-      child.stdout.on('data', append);
-      child.stderr.on('data', append);
-      const timer = setTimeout(() => { append('\nSign-in timed out. Try Link again.'); child.kill('SIGTERM'); }, 15 * 60 * 1000).unref();
-      child.once('error', error => { clearTimeout(timer); append(error.message); running = false; });
-      child.once('close', async code => {
+      current.stdout.on('data', append);
+      current.stderr.on('data', append);
+      let finished = false;
+      const finish = () => { finished = true; child = undefined; };
+      const timer = setTimeout(() => { append('\nSign-in timed out. Start linking again.'); current.kill('SIGTERM'); }, 15 * 60 * 1000).unref();
+      current.once('error', error => { clearTimeout(timer); append(error.message); phase = 'failed'; if (!finished) finish(); });
+      current.once('close', async code => {
         clearTimeout(timer);
-        if (code === 0 && action !== 'status') {
+        if (finished) return;
+        if (code === 0) {
+          phase = 'restarting';
           append('\nRestarting the T3 server to apply Connect settings…\n');
-          try { await restart(); append('Server restarted. Select Status to check reachability.'); }
-          catch (error) { append(`Restart failed: ${error.message}`); }
-        } else if (code !== 0) append('\nCommand failed. Review the message above and retry.');
-        running = false;
+          try {
+            await restart();
+            append('Server restarted.');
+            phase = 'done';
+          } catch (error) {
+            append(`Restart failed: ${error.message}`);
+            phase = 'failed';
+          }
+        } else {
+          append('\nCommand failed. Review the message above and retry.');
+          phase = 'failed';
+        }
+        finish();
+        void checkStatus();
       });
     },
   };
 }
 
-function renderConnectPage(state) {
-  const urls = [...new Set((state.output.match(/https:\/\/[^\s<>"']+/g) ?? []).map(u => u.replace(/[.,);]+$/, '')).filter(Boolean))];
-  const disabled = state.running ? 'disabled' : '';
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-${state.running ? '<meta http-equiv="refresh" content="3">\n' : ''}<title>T3 Connect</title>
-<style>
-:root{--bg:#0e0f11;--surface:#141518;--hover:#1e2025;--line:rgb(255 255 255/.08);--line-strong:rgb(255 255 255/.24);--t1:#ededef;--t2:#9b9ca3;--accent:#adc8ff;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
-*{box-sizing:border-box}
-body{margin:8vh auto;padding:24px;max-width:48rem;background:var(--bg);color:var(--t1);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
-h1{font-size:26px;font-weight:500;letter-spacing:-.02em;margin:0 0 12px}
-p{color:var(--t2);margin:0 0 12px}
-code{font-family:var(--mono);color:var(--t1)}
-form{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
-button{padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--t1);font:inherit;font-weight:500;cursor:pointer}
-button:hover:not(:disabled){background:var(--hover);border-color:var(--line-strong)}
-button:disabled{opacity:.5;cursor:not-allowed}
-pre{margin:0 0 16px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-family:var(--mono);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
-a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline}
-</style>
-</head>
-<body>
-<h1>T3 Connect</h1>
-<p>Sign in with username <code>umbrel</code> and your app password.</p>
-<p>Link opens a sign-in URL and device code below. Approve on your own device, then leave this page open until setup finishes.</p>
-<p>Link and Disconnect restart T3 Code and interrupt running tasks. Your credentials and connection are saved across container restarts.</p>
-<form method="post" action="/umbrel/connect">
-  <button name="action" value="link" ${disabled}>Link / sign in</button>
-  <button name="action" value="status" ${disabled}>Status</button>
-  <button name="action" value="unlink" ${disabled}>Disconnect</button>
-</form>
-<pre>${escape(state.output)}</pre>
-${urls.map(url => `<p><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">Open sign-in link</a></p>`).join('\n')}
-<p>Once connected, sign in to the same T3 account in the official desktop/mobile app or <a href="https://app.t3.codes" target="_blank" rel="noopener noreferrer">app.t3.codes</a>.</p>
-<p><a href="/umbrel">Back to setup</a></p>
-</body>
-</html>`;
+const formatTime = ms => new Date(ms).toISOString().slice(11, 19) + ' UTC';
+
+function signInPage({ error, waitSeconds }) {
+  const message = error === 'password' ? 'That is not the app password.'
+    : error === 'wait' ? `Too many attempts. Try again in ${waitSeconds} s.` : '';
+  return renderPage({
+    title: 'T3 Connect · Sign in',
+    heading: 'T3 Connect',
+    body: `  <div class="col">
+    <div>
+      <h1>Remote access</h1>
+      <p class="sub">Enter the app password to manage T3 Connect. It is the same password you use to pair a browser.</p>
+    </div>
+    <form method="post" action="/umbrel/connect">
+      <label class="field${message ? ' invalid' : ''}">
+        <input type="password" name="password" placeholder="App password" aria-label="App password" autocomplete="current-password" required autofocus${message ? ' aria-describedby="connect-error" aria-invalid="true"' : ''}>
+        <button class="btn" type="submit">Continue</button>
+      </label>
+      ${message ? `<p class="alert" id="connect-error" role="alert">${escapeHtml(message)}</p>` : ''}
+    </form>
+  </div>`,
+    footer: '<a class="text-button" href="/umbrel">Back to setup</a>',
+  });
 }
 
-export function createConnectHandler({ password, controller }) {
+function statusRows(state) {
+  const s = state.status;
+  if (!s) {
+    return `<div class="rows"><div class="row"><span>Status</span><span>${state.checking ? 'Checking…' : state.checkedAt ? 'Could not read the status' : 'Not checked yet'}</span></div></div>`;
+  }
+  const reach = s.reachability;
+  const reachText = !s.desired ? 'Not exposed'
+    : reach?.status === 'reachable' ? `Reachable${reach.readyConnections ? ` (${reach.readyConnections} connections)` : ''}`
+    : reach?.status ?? 'Not checked';
+  const tone = !s.desired ? '' : reach?.status === 'reachable' ? 'ok' : 'warn';
+  const row = (label, value, dot) => `<div class="row"><span>${label}</span><span>${dot === undefined ? '' : `<span class="dot ${dot}" aria-hidden="true"></span>`}${escapeHtml(value)}</span></div>`;
+  return `<div class="rows">
+      ${row('Remote access', s.desired ? 'On' : 'Off', s.desired ? 'ok' : '')}
+      ${row('T3 account', s.revoked ? 'Authorization revoked' : s.authenticated ? 'Signed in' : 'Not signed in', s.revoked ? 'err' : s.authenticated ? 'ok' : '')}
+      ${row('Reachability', reachText, tone)}
+      ${row('Checked', state.checkedAt ? formatTime(state.checkedAt) : '–')}
+    </div>`;
+}
+
+function linkSteps(state) {
+  const { code, url } = parseDeviceAuthorization(state.output);
+  const approved = state.phase === 'restarting' || state.phase === 'done';
+  const step = (n, cls, content) => `<li class="${cls}"><span aria-hidden="true">${cls === 'done' ? '✓' : n}</span><div>${content}</div></li>`;
+  const approve = code || url
+    ? `<span>Open the sign-in page on any device and confirm this code.</span>
+        ${code ? `<div class="code" aria-label="Device code">${escapeHtml(code)}</div>` : ''}
+        ${url && !approved ? `<a class="btn block" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open sign-in page <span aria-hidden="true">↗</span></a>` : ''}`
+    : '<span>Waiting for the sign-in link…</span>';
+  return `<ol class="steps" aria-label="Linking progress">
+      ${step(1, 'done', '<span>Started linking this server</span>')}
+      ${step(2, approved ? 'done' : '', approve)}
+      ${step(3, state.phase === 'done' ? 'done' : approved ? '' : 'todo', `<span>${state.phase === 'done' ? 'T3 Code restarted with T3 Connect on.' : 'T3 Code restarts once after approval. Running tasks stop.'}</span>`)}
+    </ol>`;
+}
+
+function controls(state, confirm) {
+  // Until the first status read finishes, it is not known whether Connect is on.
+  if (state.running || (state.checking && !state.status)) return '';
+  if (confirm) {
+    return `<div class="confirm" role="alertdialog" aria-labelledby="confirm-title">
+      <b id="confirm-title">Turn off remote access?</b>
+      <span class="note">T3 Code restarts and running tasks stop. Your T3 account stays signed in, so turning it on again needs no new code.</span>
+      <div class="actions">
+        <form method="post" action="/umbrel/connect"><input type="hidden" name="confirm" value="1"><button class="btn danger" name="action" value="unlink">Turn off</button></form>
+        <a class="btn quiet" href="/umbrel/connect">Cancel</a>
+      </div>
+    </div>`;
+  }
+  const on = state.status?.desired;
+  return `<div class="actions">
+      <form method="post" action="/umbrel/connect">
+        ${on ? '' : '<button class="btn" name="action" value="link">Turn on remote access</button>'}
+        <button class="btn quiet" name="action" value="status">Check again</button>
+        ${on ? '<button class="btn quiet" name="action" value="unlink">Turn off</button>' : ''}
+      </form>
+    </div>
+    <p class="note">${on ? 'Use T3 Code from the T3 desktop or mobile app, or <a class="text-button" href="https://app.t3.codes" target="_blank" rel="noopener noreferrer">app.t3.codes</a>, signed in to the same T3 account.' : 'Turning it on asks you to approve this server with your T3 account. T3 Code then restarts once, which stops running tasks.'}</p>`;
+}
+
+function connectPage(state, { confirm }) {
+  const summary = summarizeConnect(state.status);
+  const pill = state.running ? { label: state.phase === 'restarting' ? 'Restarting' : state.action === 'unlink' ? 'Turning off' : 'Waiting for approval', tone: 'warn' }
+    : summary ? { label: summary.label, tone: summary.tone } : null;
+  const showSteps = state.action === 'link' && state.phase !== 'idle';
+  const result = !state.running && state.phase === 'failed'
+    ? '<p class="alert" role="alert">The last change did not finish. The command output below says why.</p>' : '';
+  return renderPage({
+    title: 'T3 Connect',
+    heading: 'T3 Connect',
+    pill,
+    refresh: state.running || state.checking ? 3 : 0,
+    body: `  <div class="col wide">
+    <div>
+      <h1>Remote access</h1>
+      <p class="sub">Reach this T3 Code server from the T3 apps on your phone or another computer, through your T3 account.</p>
+    </div>
+    ${showSteps && (state.running || state.phase !== 'failed') ? linkSteps(state) : ''}
+    ${result}
+    ${statusRows(state)}
+    ${controls(state, confirm)}
+    ${state.output ? `<details${state.phase === 'failed' ? ' open' : ''}><summary>Command output</summary><pre>${escapeHtml(state.output)}</pre></details>` : ''}
+  </div>`,
+    footer: '<a class="text-button" href="/umbrel">Back to setup</a>',
+  });
+}
+
+// Access needs the app password, entered once in a form; the page then keeps a short session
+// in an HttpOnly cookie scoped to /umbrel/connect.
+export function createConnectHandler({ password, controller, sessionTtlMs = 30 * 60 * 1000 }) {
   const verifyPassword = createPasswordVerifier(password);
   const failures = createFailureLimiter();
+  const sessions = new Map();
+  const hasSession = req => {
+    const id = parseCookies(req.headers.cookie).get('t3_umbrel_connect');
+    const expires = id && sessions.get(id);
+    if (!expires) return false;
+    if (expires < Date.now()) { sessions.delete(id); return false; }
+    return true;
+  };
+  const newSession = () => {
+    const now = Date.now();
+    for (const [id, expires] of sessions) if (expires < now) sessions.delete(id);
+    if (sessions.size >= 100) sessions.delete(sessions.keys().next().value);
+    const id = randomBytes(32).toString('base64url');
+    sessions.set(id, now + sessionTtlMs);
+    return `t3_umbrel_connect=${id}; Path=/umbrel/connect; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(sessionTtlMs / 1000)}`;
+  };
+  const send = (res, html) => {
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(html);
+  };
+  const redirect = (res, location, headers = {}) => {
+    res.writeHead(303, { location, ...headers });
+    res.end();
+  };
+
   return async (req, res) => {
     res.setHeader('cache-control', 'no-store');
     res.setHeader('referrer-policy', 'same-origin');
-    res.setHeader('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
-
-    const auth = req.headers.authorization;
-    if (!auth?.startsWith('Basic ')) {
-      res.writeHead(401, { 'www-authenticate': 'Basic realm="T3 Connect setup", charset="UTF-8"' });
-      return res.end('Sign in with username umbrel and the app password shown by Umbrel.');
-    }
-    if (failures.isBlocked()) {
-      res.writeHead(429);
-      return res.end('Too many incorrect password attempts. Try again in a moment.');
-    }
-    const credentials = Buffer.from(auth.slice(6), 'base64').toString();
-    const colon = credentials.indexOf(':');
-    const supplied = colon === -1 ? '' : credentials.slice(colon + 1);
-    if (!verifyPassword(supplied)) {
-      failures.recordFailure();
-      res.writeHead(401, { 'www-authenticate': 'Basic realm="T3 Connect setup", charset="UTF-8"' });
-      return res.end('Sign in with username umbrel and the app password shown by Umbrel.');
-    }
-    failures.reset();
+    res.setHeader('content-security-policy', `${PAGE_CSP}; frame-ancestors 'none'`);
+    const query = new URLSearchParams((req.url || '').split('?')[1] ?? '');
 
     if (req.method === 'POST') {
       if (!isSameOrigin(req)) { res.writeHead(403); return res.end('Forbidden'); }
+      let form;
       try {
-        const body = await readBody(req, 1024);
-        const action = new URLSearchParams(body).get('action');
-        if (!['link', 'status', 'unlink'].includes(action)) { res.writeHead(400); return res.end('Unknown action'); }
-        controller.run(action);
-        res.writeHead(303, { location: '/umbrel/connect' });
-        return res.end();
+        form = new URLSearchParams(await readBody(req, 1024));
       } catch (error) {
         if (!res.destroyed) {
           if (error instanceof PayloadTooLargeError) {
@@ -127,9 +264,36 @@ export function createConnectHandler({ password, controller }) {
         }
         return;
       }
+      if (!hasSession(req)) {
+        if (!form.has('password')) return redirect(res, '/umbrel/connect');
+        if (failures.isBlocked()) return redirect(res, '/umbrel/connect?error=wait');
+        if (!verifyPassword(form.get('password'))) {
+          failures.recordFailure();
+          return redirect(res, '/umbrel/connect?error=password');
+        }
+        failures.reset();
+        return redirect(res, '/umbrel/connect', { 'set-cookie': newSession() });
+      }
+      const action = form.get('action');
+      if (action === 'status') {
+        void controller.checkStatus();
+        return redirect(res, '/umbrel/connect');
+      }
+      if (action === 'unlink' && form.get('confirm') !== '1') return redirect(res, '/umbrel/connect?confirm=unlink');
+      if (action !== 'link' && action !== 'unlink') { res.writeHead(400); return res.end('Unknown action'); }
+      controller.run(action);
+      return redirect(res, '/umbrel/connect');
     }
     if (req.method !== 'GET') { res.writeHead(405); return res.end(); }
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    res.end(renderConnectPage(controller.snapshot()));
+    if (!hasSession(req)) {
+      const error = query.get('error');
+      return send(res, signInPage({ error, waitSeconds: failures.retryAfterSeconds() }));
+    }
+    const state = controller.snapshot();
+    if (!state.running && !state.checkedAt && !state.checking) {
+      void controller.checkStatus();
+      state.checking = true;
+    }
+    return send(res, connectPage(state, { confirm: query.get('confirm') === 'unlink' }));
   };
 }

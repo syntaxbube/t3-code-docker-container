@@ -1,15 +1,15 @@
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
 import { createFailureLimiter, createPasswordVerifier, isSameOrigin, PayloadTooLargeError, readBody } from './http-utils.mjs';
+import { PAGE_CSP } from './page.mjs';
+import { renderSetupPage } from './setup-page.mjs';
 
-const welcomeHtml = readFileSync(new URL('./welcome.html', import.meta.url));
-const WELCOME_HEADERS = {
+const SETUP_HEADERS = {
   'content-type': 'text/html; charset=utf-8',
-  'content-length': String(welcomeHtml.byteLength),
   'cache-control': 'no-store',
-  'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'self'",
+  'content-security-policy': `${PAGE_CSP}; frame-ancestors 'self'`,
   'referrer-policy': 'same-origin',
 };
+const SETUP_ERRORS = new Set(['password', 'wait', 'starting']);
 
 const HOP_BY_HOP = new Set([
   'connection',
@@ -35,7 +35,38 @@ function forwardHeaders(headers) {
   return out;
 }
 
-export function createGateway({ password, upstreamPort = 3773, mint, connectHandler, startingMessage = () => 'T3 Code is starting. Please retry shortly.' }) {
+// Asks T3 whether the browser's own session cookie is valid. T3 sets that cookie with Path=/,
+// so it reaches /umbrel too. Any failure counts as not paired, which only shows the pairing form.
+function checkPaired({ cookie, target, timeoutMs = 1500 }) {
+  if (!cookie) return Promise.resolve(false);
+  return new Promise(resolve => {
+    const req = http.get({ ...target, path: '/api/auth/session', headers: { cookie, accept: 'application/json' }, timeout: timeoutMs }, res => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', chunk => { if (body.length < 65536) body += chunk; });
+      res.on('end', () => {
+        try { resolve(res.statusCode === 200 && JSON.parse(body).authenticated === true); } catch { resolve(false); }
+      });
+      res.on('error', () => resolve(false));
+    });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => resolve(false));
+  });
+}
+
+const redirect = (res, location) => {
+  res.writeHead(303, { location });
+  res.end();
+};
+
+export function createGateway({
+  password,
+  upstreamPort = 3773,
+  mint,
+  connectHandler,
+  status = () => ({ phase: 'running' }),
+  startingMessage = () => 'T3 Code is starting. Please retry shortly.',
+}) {
   const verifyPassword = createPasswordVerifier(password);
   const failures = createFailureLimiter();
   let lastMint = 0;
@@ -46,8 +77,19 @@ export function createGateway({ password, upstreamPort = 3773, mint, connectHand
     const pathname = (req.url || '/').split('?', 1)[0];
     if (pathname === '/umbrel/connect' && connectHandler) return connectHandler(req, res);
     if (pathname === '/umbrel' || pathname === '/umbrel/') {
-      res.writeHead(200, WELCOME_HEADERS);
-      return res.end(welcomeHtml);
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405, { allow: 'GET, HEAD' });
+        return res.end();
+      }
+      const state = { ...status() };
+      const error = new URLSearchParams((req.url || '').split('?')[1] ?? '').get('error');
+      state.error = SETUP_ERRORS.has(error) ? error : null;
+      state.triesLeft = failures.remaining();
+      state.waitSeconds = failures.retryAfterSeconds();
+      state.paired = state.phase === 'running' && await checkPaired({ cookie: req.headers.cookie, target });
+      const html = Buffer.from(renderSetupPage(state));
+      res.writeHead(200, { ...SETUP_HEADERS, 'content-length': String(html.byteLength) });
+      return res.end(req.method === 'HEAD' ? undefined : html);
     }
     if (pathname === '/umbrel/pair') {
       res.setHeader('cache-control', 'no-store');
@@ -56,28 +98,19 @@ export function createGateway({ password, upstreamPort = 3773, mint, connectHand
         res.writeHead(403);
         return res.end('Forbidden');
       }
-      if (failures.isBlocked()) {
-        res.writeHead(429);
-        return res.end('Try again in a moment.');
-      }
+      // Wrong passwords and throttling go back to the setup page, which explains them.
+      if (failures.isBlocked()) return redirect(res, '/umbrel?error=wait');
       try {
         const body = await readBody(req, 4096);
-        if (failures.isBlocked()) {
-          res.writeHead(429);
-          return res.end('Try again in a moment.');
-        }
+        if (failures.isBlocked()) return redirect(res, '/umbrel?error=wait');
         const supplied = new URLSearchParams(body).get('password') ?? '';
         if (!verifyPassword(supplied)) {
           failures.recordFailure();
-          res.writeHead(403);
-          return res.end('Incorrect app password. Return to /umbrel and try again.');
+          return redirect(res, '/umbrel?error=password');
         }
         failures.reset();
         const now = Date.now();
-        if (now - lastMint < 1000) {
-          res.writeHead(429);
-          return res.end('Try again in a moment.');
-        }
+        if (now - lastMint < 1000) return redirect(res, '/umbrel?error=wait');
         lastMint = now;
         const token = await mint();
         res.writeHead(303, { location: `/pair#token=${encodeURIComponent(token)}` });
@@ -87,8 +120,7 @@ export function createGateway({ password, upstreamPort = 3773, mint, connectHand
           res.writeHead(413, { connection: 'close' });
           return res.end('Request too large');
         }
-        res.writeHead(503);
-        return res.end('T3 Code is starting. Return to /umbrel and try again shortly.');
+        return redirect(res, '/umbrel?error=starting');
       }
     }
 
@@ -106,6 +138,12 @@ export function createGateway({ password, upstreamPort = 3773, mint, connectHand
     );
     proxy.on('error', () => {
       if (!res.headersSent) {
+        // A browser opening T3 Code while it is down sees the setup page, which shows progress.
+        // Other clients (health checks, API calls) keep getting a 502.
+        if (req.method === 'GET' && /\btext\/html\b/.test(req.headers.accept || '')) {
+          res.setHeader('cache-control', 'no-store');
+          return redirect(res, '/umbrel');
+        }
         res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
         res.end(startingMessage());
       } else {

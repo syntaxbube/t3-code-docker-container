@@ -98,3 +98,15 @@ test('clears what an interrupted download left behind', async t => {
   assert.equal(await ensureT3({ root, sourceFile, exec: fakeExec([]), log: quiet }), 'installed');
   assert.deepEqual((await readdir(root)).sort(), [`0.1.14-${hash(archive).slice(0, 12)}`, 'current']);
 });
+
+test('reports the archive being downloaded and its expected size for the setup page', async t => {
+  const { root, sourceFile } = await setup(t, { version: '0.1.14', url, sha256: hash(archive), size: archive.length });
+  const reports = [];
+  await ensureT3({ root, sourceFile, exec: fakeExec([]), log: quiet, onDownload: info => reports.push(info) });
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].version, '0.1.14');
+  assert.equal(reports[0].total, archive.length);
+  assert.match(reports[0].archive, /\.download-[^/]+\/t3\.tar\.gz$/);
+  assert.equal(await ensureT3({ root, sourceFile, exec: fakeExec([]), log: quiet, onDownload: info => reports.push(info) }), 'present');
+  assert.equal(reports.length, 1, 'no download, no report');
+});

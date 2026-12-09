@@ -27,6 +27,7 @@ export async function ensureT3({
   exec = run,
   log = console,
   signal,
+  onDownload = () => {},
 } = {}) {
   let source;
   try {
@@ -58,6 +59,8 @@ export async function ensureT3({
   const staging = await mkdtemp(join(root, '.download-'));
   try {
     const archive = join(staging, 't3.tar.gz');
+    // Lets the setup page show progress by checking the archive's size as curl writes it.
+    onDownload({ version, archive, total: Number.isSafeInteger(source.size) && source.size > 0 ? source.size : null });
     const options = { timeout: 1800000, maxBuffer: 4 * 1024 * 1024, ...(signal ? { signal } : {}) };
     await exec('curl', ['-fsSL', '--retry', '3', '--connect-timeout', '30', '-o', archive, url], options);
     const actual = await sha256(archive);
@@ -89,10 +92,10 @@ export async function ensureT3({
 }
 
 // Retries until T3 Code is installed or the container stops; T3 Code cannot start without it.
-export async function waitForT3({ install = ensureT3, log = console, signal, delays = [10000, 30000, 60000, 120000] } = {}) {
+export async function waitForT3({ install = ensureT3, log = console, signal, onDownload, delays = [10000, 30000, 60000, 120000] } = {}) {
   for (let attempt = 0; ; attempt++) {
     try {
-      const result = await install({ log, signal });
+      const result = await install({ log, signal, onDownload });
       if (result !== 'aborted') return result;
       return 'aborted';
     } catch (error) {

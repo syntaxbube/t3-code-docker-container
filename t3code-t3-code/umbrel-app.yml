@@ -18,9 +18,9 @@ description: >-
   sign-in flow or run claude auth login in the integrated terminal.
 
 
-  For remote access, open Set up T3 Connect on the setup page,
-  sign in with username umbrel and your app password, then select Link / sign in.
-  Approve the displayed device code to connect this server to your T3 account.
+  For remote access, open Remote access with T3 Connect on the setup page,
+  enter your app password, then select Turn on remote access. Confirm the
+  displayed code to connect this server to your T3 account.
 
 
   Store projects under /home/node/projects. Projects, conversation history,

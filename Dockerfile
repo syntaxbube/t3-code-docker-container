@@ -50,7 +50,8 @@ RUN set -eu; \
     mkdir -p /out/usr/local/share/t3-umbrel; \
     URL="$url" SHA256="$checksum" VERSION="$T3_VERSION" node -e ' \
       const { URL: url, SHA256: sha256, VERSION: version } = process.env; \
-      require("node:fs").writeFileSync("/out/usr/local/share/t3-umbrel/t3-release.json", JSON.stringify({ version, url, sha256 }));'; \
+      const size = require("node:fs").statSync("/tmp/t3.tar.gz").size; \
+      require("node:fs").writeFileSync("/out/usr/local/share/t3-umbrel/t3-release.json", JSON.stringify({ version, url, sha256, size }));'; \
     tar -tzf /tmp/t3.tar.gz | grep -Eq "^[^/]+/t3$"; \
     rm /tmp/t3.tar.gz
 

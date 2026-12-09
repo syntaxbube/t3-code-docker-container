@@ -76,9 +76,15 @@ print(f'Headless Chrome {version} renders a page.')
 EOF
 # Verify the released CLI exposes Connect without requiring a user account.
 docker exec "$name" t3 connect status --json | jq -e '.relayClient.status == "available"' >/dev/null
-# Setup device codes must not be accessible without the separate app password.
-test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/umbrel/connect")" = 401
-curl -fsS -u umbrel:smoke-test-password "http://127.0.0.1:$port/umbrel/connect" | grep -q 'Link / sign in'
+# Connect setup (device codes, linking) must not be reachable without the app password.
+curl -fsS "http://127.0.0.1:$port/umbrel/connect" > "$tmpdir/connect-locked.html"
+grep -q 'name="password"' "$tmpdir/connect-locked.html"
+test "$(grep -c 'name="action"' "$tmpdir/connect-locked.html")" = 0
+curl -fsS -o /dev/null -D "$tmpdir/connect-headers" -H "Origin: http://127.0.0.1:$port" \
+  --data 'password=smoke-test-password' "http://127.0.0.1:$port/umbrel/connect"
+connect_cookie=$(sed -n 's/^[Ss]et-[Cc]ookie: \(t3_umbrel_connect=[^;]*\).*/\1/p' "$tmpdir/connect-headers")
+test -n "$connect_cookie"
+curl -fsS -H "Cookie: $connect_cookie" "http://127.0.0.1:$port/umbrel/connect" | grep -q 'name="action"'
 curl -fsS "http://127.0.0.1:$port/umbrel" | grep -q 'App password'
 
 # Exercise the real native CLI/database pairing contract through the gateway.
@@ -93,6 +99,8 @@ curl -fsS -c "$tmpdir/cookies" -o /dev/null \
   "http://127.0.0.1:$port/api/auth/browser-session"
 curl -fsS -b "$tmpdir/cookies" -H "Origin: http://127.0.0.1:$port" \
   "http://127.0.0.1:$port/api/auth/session" | jq -e '.authenticated == true' >/dev/null
+# The setup page recognises the paired browser from T3's own session cookie.
+curl -fsS -b "$tmpdir/cookies" "http://127.0.0.1:$port/umbrel" | grep -q 'Welcome back'
 
 docker exec "$name" sh -c 'test "$(id -u)" = 1000; echo persistent > /home/node/projects/smoke.txt; test -d /home/node/.t3'
 docker stop --time 25 "$name" >/dev/null
