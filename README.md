@@ -84,25 +84,25 @@ Use Codex and Claude Code through T3 Code on your Umbrel server. Projects and cr
 ### Quick start
 
 1. [Add the store](#add-the-store), install **T3 Code**, and open it from the Umbrel dashboard.
-2. Enter the app password from Umbrel's app details and select **Connect**.
+2. Enter the app password from Umbrel's app details and select **Pair**. On first start the page shows T3 Code's download progress first; pairing opens once T3 Code is running.
 3. Go to **Settings → Providers**, enable Codex or Claude Code, and sign in.
 
 For Codex, select **Connect with ChatGPT**. For Claude Code, use the provider's sign-in flow. If needed, run `claude auth login` in the integrated terminal, follow the browser link, and paste the returned code into the terminal.
 
 Create projects under `/home/node/projects`, or clone repositories there using the integrated terminal. Node.js 24, npm, Git, SSH, Bash, ripgrep, Python, make, and a C++ compiler are included. Other language toolchains are not bundled.
 
-At `/umbrel`, previously paired browsers can select **Open T3 Code**. New pairing links expire after five minutes. To pair another browser, enter the app password again.
+The `/umbrel` page shows whether T3 Code is downloading, starting or running, and whether Claude Code installed. A browser that is already paired sees **Open T3 Code** first. New pairing links expire after five minutes. To pair another browser, enter the app password again.
 
 ### Remote access with T3 Connect
 
 To use T3 Connect:
 
-1. On the `/umbrel` page, select **Set up T3 Connect**.
-2. When prompted, enter **umbrel** as the username and your Umbrel app password.
-3. Select **Link / sign in**, open the HTTPS sign-in link shown on the page, and approve the device code on your device.
-4. Once the T3 server has restarted, use **Status** to check authentication and reachability. Sign in with the same T3 account in the official desktop/mobile client or at [app.t3.codes](https://app.t3.codes).
+1. On the `/umbrel` page, select **Remote access with T3 Connect**.
+2. Enter your Umbrel app password.
+3. Select **Turn on remote access**, open the sign-in page, and confirm the code shown in large type.
+4. Once the T3 server has restarted, the page shows whether remote access is on and reachable; **Check again** refreshes it. Sign in with the same T3 account in the official desktop/mobile client or at [app.t3.codes](https://app.t3.codes).
 
-Linking or selecting **Disconnect** restarts the T3 server and interrupts running tasks, so make these changes when it is idle. Disconnect disables remote access but keeps the CLI authorization. The Cloudflare tunnel client is pinned to a specific version and its checksum is verified. It does not install a host service. Check external reachability with your T3 account after linking.
+Turning remote access on or off restarts the T3 server and interrupts running tasks, so make these changes when it is idle; turning it off asks for confirmation first. Turning it off keeps the CLI authorization. The Cloudflare tunnel client is pinned to a specific version and its checksum is verified. It does not install a host service. Check external reachability with your T3 account after linking.
 
 ### Storage, backups, and updates
 

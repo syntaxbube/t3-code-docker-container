@@ -5,7 +5,8 @@ This page is for the [T3 Code for Umbrel](../README.md) community package.
 ## I cannot connect a browser
 
 1. Open the app again from the Umbrel dashboard and locate the app password in Umbrel's app details.
-2. Enter it on the `/umbrel` setup screen, then select **Connect**.
+2. Enter it on the `/umbrel` setup screen, then select **Pair**. A wrong password is reported under the field; after five wrong attempts the page asks you to wait a minute.
+   If the field is greyed out, T3 Code is still downloading or starting; the page shows its progress and refreshes itself.
 3. Pairing links expire after **five minutes**. If you opened an old link, start a fresh pairing from `/umbrel`.
 4. Already paired browsers can normally choose **Open T3 Code**. Native sessions persist through restarts.
 
@@ -16,20 +17,19 @@ If access still fails, check that the app is running and examine the logs. Note 
 Open **Settings → Providers** and enable the provider first.
 
 - **Codex:** choose **Connect with ChatGPT** and sign in with the appropriate ChatGPT account.
-- **Claude Code:** it is downloaded in the background from npm into `/home/node/.claude-cli` on first start (it is not bundled in the image), so first-time availability needs internet access and a moment to finish installing while T3 Code and Codex are already running. Check the container logs for `Claude Code install failed`; restarting retries the download. If `T3_INSTALL_CLAUDE_CODE=0` is set, no download happens. Then use the provider sign-in flow. If it does not complete, open the T3 Code integrated terminal, run `claude auth login`, open the CLI-provided link, and paste the returned code into the terminal.
+- **Claude Code:** it is downloaded in the background from npm into `/home/node/.claude-cli` on first start (it is not bundled in the image), so first-time availability needs internet access and a moment to finish installing while T3 Code and Codex are already running. The `/umbrel` page shows whether it is installing, ready or failed; the container logs say why (`Claude Code install failed`). Restarting retries the download. If `T3_INSTALL_CLAUDE_CODE=0` is set, no download happens. Then use the provider sign-in flow. If it does not complete, open the T3 Code integrated terminal, run `claude auth login`, open the CLI-provided link, and paste the returned code into the terminal.
 - **T3 Code download:** T3 Code is not bundled in the image. On first start and after each T3 Code update, the container downloads the official release (about 180 MB) into `/home/node/.t3-app` before T3 Code starts, so the app shows "T3 Code is being downloaded" for a few minutes and needs internet access. If the download fails, the container logs show `T3 Code download failed` and it is retried automatically after a short wait.
 
 These providers require your own accounts and are subject to their own access rules, subscriptions, and potential charges. Their availability is not provided by this Umbrel package.
 
 ## T3 Connect remote access is not working
 
-1. Open **Set up T3 Connect** from `/umbrel`.
-2. When asked for credentials, use **umbrel** as the username and your Umbrel app password.
-3. Choose **Link / sign in**, open the HTTPS authorization link on your own device, and approve the shown device code.
-4. After linking, allow the T3 server restart to complete; linking interrupts tasks that were running.
-5. Use **Status** on the setup page to check authentication and reachability. Sign in with the same T3 account in the official mobile/desktop app or at [app.t3.codes](https://app.t3.codes).
+1. Open **Remote access with T3 Connect** from `/umbrel` and enter your Umbrel app password.
+2. Choose **Turn on remote access**, open the sign-in page on your own device, and confirm the code shown on the page.
+3. After approval, allow the T3 server restart to complete; linking interrupts tasks that were running.
+4. The page then shows remote access, T3 account and reachability; **Check again** refreshes them. If a step fails, **Command output** shows the CLI's message. Sign in with the same T3 account in the official mobile/desktop app or at [app.t3.codes](https://app.t3.codes).
 
-**Disconnect** turns off remote access and restarts the server, but keeps the CLI authorization. Linking is separate from the LAN web UI because upstream applies sign-in-domain restrictions. Successful device approval alone is not proof of external reachability; verify it through your own account and network.
+**Turn off** (after a confirmation) turns off remote access and restarts the server, but keeps the CLI authorization. Linking is separate from the LAN web UI because upstream applies sign-in-domain restrictions. Successful device approval alone is not proof of external reachability; verify it through your own account and network.
 
 ## The built-in browser does not work
 

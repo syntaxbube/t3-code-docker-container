@@ -15,6 +15,15 @@ export function createFailureLimiter({ maxFailures = 5, windowMs = 60_000 } = {}
     if (count > 0 && now - windowStart >= windowMs) count = 0;
   };
   return {
+    remaining() {
+      maybeReset(Date.now());
+      return Math.max(0, maxFailures - count);
+    },
+    retryAfterSeconds() {
+      const now = Date.now();
+      maybeReset(now);
+      return count >= maxFailures ? Math.max(1, Math.ceil((windowStart + windowMs - now) / 1000)) : 0;
+    },
     isBlocked() {
       maybeReset(Date.now());
       return count >= maxFailures;
@@ -30,6 +39,17 @@ export function createFailureLimiter({ maxFailures = 5, windowMs = 60_000 } = {}
       windowStart = 0;
     },
   };
+}
+
+export const escapeHtml = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export function parseCookies(header) {
+  const cookies = new Map();
+  for (const part of String(header || '').split(';')) {
+    const eq = part.indexOf('=');
+    if (eq > 0) cookies.set(part.slice(0, eq).trim(), part.slice(eq + 1).trim());
+  }
+  return cookies;
 }
 
 export function isSameOrigin(req) {

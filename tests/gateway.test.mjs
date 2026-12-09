@@ -19,8 +19,12 @@ test('onboarding requires password and same-origin POST; proxy preserves HTTP an
   assert.ok(Number(welcome.headers.get('content-length')) > 0);
   assert.doesNotMatch(welcome.headers.get('content-security-policy'), /font-src/);
   assert.match(await welcome.text(), /password/);
+  assert.match(welcome.headers.get('content-security-policy'), /frame-ancestors 'self'/);
   const post = (password, requestOrigin = origin) => fetch(`${origin}/umbrel/pair`, { method: 'POST', headers: { origin: requestOrigin, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ password }), redirect: 'manual' });
-  assert.equal((await post('wrong')).status, 403);
+  const wrong = await post('wrong');
+  assert.equal(wrong.status, 303);
+  assert.equal(wrong.headers.get('location'), '/umbrel?error=password');
+  assert.match(await (await fetch(`${origin}/umbrel?error=password`)).text(), /That is not the app password\. 4 tries left/);
   assert.equal((await post('secret', 'http://evil.example')).status, 403);
   assert.equal((await post('secret', 'null')).status, 403);
   assert.equal(minted, 0);
@@ -55,9 +59,51 @@ test('pairing throttles repeated wrong password attempts', async (t) => {
     body: new URLSearchParams({ password }),
     redirect: 'manual',
   });
-  for (let i = 0; i < 5; i++) assert.equal((await attempt('wrong')).status, 403);
-  assert.equal((await attempt('wrong')).status, 429);
-  assert.equal((await attempt('secret')).status, 429);
+  for (let i = 0; i < 5; i++) assert.equal((await attempt('wrong')).headers.get('location'), '/umbrel?error=password');
+  assert.equal((await attempt('wrong')).headers.get('location'), '/umbrel?error=wait');
+  assert.equal((await attempt('secret')).headers.get('location'), '/umbrel?error=wait');
+  assert.match(await (await fetch(`${origin}/umbrel?error=wait`)).text(), /Too many attempts\. Try again in \d+ s\./);
+});
+
+test('setup page asks T3 whether the browser is paired, using its own session cookie', async (t) => {
+  const seen = [];
+  const upstream = http.createServer((req, res) => {
+    seen.push(req.headers.cookie);
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ authenticated: req.headers.cookie === 't3_session=valid' }));
+  });
+  await new Promise(r => upstream.listen(0, '127.0.0.1', r));
+  const gateway = createGateway({ password: 'secret', upstreamPort: upstream.address().port, mint: async () => 'token' });
+  await new Promise(r => gateway.listen(0, '127.0.0.1', r));
+  t.after(() => { gateway.closeAllConnections(); gateway.close(); upstream.closeAllConnections(); upstream.close(); });
+  const origin = `http://127.0.0.1:${gateway.address().port}`;
+  assert.match(await (await fetch(`${origin}/umbrel`)).text(), /Pair this browser/);
+  assert.equal(seen.length, 0, 'no cookie, no upstream check');
+  assert.match(await (await fetch(`${origin}/umbrel`, { headers: { cookie: 't3_session=valid' } })).text(), /Welcome back/);
+  assert.match(await (await fetch(`${origin}/umbrel`, { headers: { cookie: 't3_session=revoked' } })).text(), /Pair this browser/);
+});
+
+test('setup page shows the download state; browsers opening T3 Code while it is down are sent there', async (t) => {
+  const gateway = createGateway({
+    password: 'secret',
+    upstreamPort: 1,
+    mint: async () => { throw new Error('not running'); },
+    status: () => ({ phase: 'downloading', tools: [], download: { received: 50e6, total: 100e6 } }),
+  });
+  await new Promise(r => gateway.listen(0, '127.0.0.1', r));
+  t.after(() => { gateway.closeAllConnections(); gateway.close(); });
+  const origin = `http://127.0.0.1:${gateway.address().port}`;
+  const page = await (await fetch(`${origin}/umbrel`)).text();
+  assert.match(page, /Getting T3 Code ready/);
+  assert.match(page, /50 MB of 100 MB/);
+  const browser = await fetch(`${origin}/`, { headers: { accept: 'text/html,application/xhtml+xml' }, redirect: 'manual' });
+  assert.equal(browser.status, 303);
+  assert.equal(browser.headers.get('location'), '/umbrel');
+  // Health checks and API clients must still see the outage.
+  assert.equal((await fetch(`${origin}/.well-known/t3/environment`, { redirect: 'manual' })).status, 502);
+  const pair = await fetch(`${origin}/umbrel/pair`, { method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, body: 'password=secret', redirect: 'manual' });
+  assert.equal(pair.headers.get('location'), '/umbrel?error=starting');
+  assert.equal((await fetch(`${origin}/umbrel`, { method: 'POST', redirect: 'manual' })).status, 405);
 });
 
 test('backend abort terminates the proxied response without appending error text', async (t) => {
@@ -137,15 +183,15 @@ test('pairing enforces rate limit across parallel header-first requests', async 
     return {
       req,
       body,
-      status: new Promise(resolve => req.on('response', res => { res.resume(); resolve(res.statusCode); })),
+      status: new Promise(resolve => req.on('response', res => { res.resume(); resolve(res.headers.location); })),
     };
   });
   await new Promise(r => setTimeout(r, 30));
   for (const { req, body } of reqs) req.end(body);
   const statuses = await Promise.all(reqs.map(r => r.status));
-  assert.equal(statuses.filter(s => s === 403).length, 5);
-  assert.equal(statuses.filter(s => s === 429).length, 7);
-  assert.equal(statuses.includes(303), false);
+  assert.equal(statuses.filter(s => s === '/umbrel?error=password').length, 5);
+  assert.equal(statuses.filter(s => s === '/umbrel?error=wait').length, 7);
+  assert.equal(statuses.some(s => s.startsWith('/pair')), false);
 });
 
 test('rejected WebSocket upgrade forwards upstream status and closes cleanly', async (t) => {
