@@ -53,6 +53,8 @@ images:
 apps:
   t3code-anysub: {primary: web}
   t3code-beszel: {primary: hub}
+  t3code-capy:
+    skip: Capy Dock is installed when the app starts, so no image gives the version; its Node.js image is updated by hand
   t3code-dashdot: {primary: web}
   t3code-dozzle: {primary: web}
   t3code-dusk-bot: {primary: server}

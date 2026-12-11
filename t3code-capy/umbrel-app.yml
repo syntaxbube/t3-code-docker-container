@@ -1,0 +1,65 @@
+manifestVersion: 1
+id: t3code-capy
+category: developer
+name: Capy Dock
+# The package's own version: the app installs Capy's latest dock when it starts, and its
+# Node.js image is not Capy's, so neither gives the version.
+version: "1.0.0"
+tagline: Run Capy's coding agents on your Umbrel
+icon: https://raw.githubusercontent.com/syntaxbube/t3-code-docker-container/main/assets/capy.png
+description: >-
+  Capy is a hosted IDE where AI coding agents plan and write code in parallel
+  threads and open pull requests on GitHub. This app runs Capy Dock, Capy's
+  command-line client, which makes your Umbrel a device that Capy threads can
+  run on, with no machine-time charge from Capy. Your account, threads and the
+  Capy web app stay on capy.ai, and while this app is stopped, threads on it
+  wait or move to Capy's cloud.
+
+
+  To set it up, open the app and choose Approve in Capy. In Capy, pick the
+  organization, name the device and approve it, then confirm on the app's page
+  with Pair. The pairing code is shown only on this page and works for 5
+  minutes; a new one follows when it expires. Then pick this Umbrel under
+  Machine when you start a thread. To unpair, revoke the device under Settings
+  > Devices in Capy.
+
+
+  On a paired device, Capy pushes and opens pull requests with that machine's
+  own GitHub credentials. To give it yours, create a GitHub personal access
+  token with access to your repositories (contents and pull requests, read and
+  write), enter it as GITHUB_TOKEN in this app's settings and restart the app.
+  The app then installs the GitHub CLI and signs git in with the token, and
+  commits use your GitHub name and private email.
+
+
+  You need a Capy account. The free plan runs agents on your own devices with
+  your own AI subscriptions and keys; Capy's terms and pricing apply. Capy Dock
+  is proprietary software from Capy: this app downloads it from Capy, checks
+  it against Capy's checksums and signed manifest, and moves to Capy's latest
+  version each time the app starts.
+
+
+  Threads can run any command in this app's container and read everything in
+  its data, including the GitHub token, so only pair it with a Capy
+  organization you trust. The container has git, Node.js and common build
+  tools.
+releaseNotes: >-
+  Initial release.
+developer: "Scrapybara, Inc. (upstream); packaged by syntaxbube"
+website: https://capy.ai
+dependencies: []
+repo: https://docs.capy.ai/dock
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8873
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+environment:
+  - name: GITHUB_TOKEN
+    services:
+      - dock
+    note: >-
+      Optional. A GitHub personal access token that threads on this Umbrel use to push and open pull requests. Restart the app after changing it.
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container
