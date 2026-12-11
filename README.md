@@ -1,152 +1,138 @@
 <h1 align="center">syntaxbube's App Store</h1>
 
 <p align="center">
-  An Umbrel community app store. Each app is packaged for AMD64 and ARM64, keeps its data in Umbrel's persistent storage, and pins its image by digest.
+  30 self-hosted apps for Umbrel, packaged with care.
 </p>
 
 <p align="center">
-  <a href="https://github.com/syntaxbube/t3-code-docker-container/actions/workflows/image.yml"><img alt="Container image workflow" src="https://github.com/syntaxbube/t3-code-docker-container/actions/workflows/image.yml/badge.svg"></a>
-  <a href="https://github.com/syntaxbube/t3-code-docker-container/actions/workflows/update-t3.yml"><img alt="Stable update workflow" src="https://github.com/syntaxbube/t3-code-docker-container/actions/workflows/update-t3.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <img alt="AMD64 and ARM64" src="https://img.shields.io/badge/platform-AMD64%20%7C%20ARM64-informational.svg">
+  <a href="#add-the-store"><strong>Add the store</strong></a> ·
+  <a href="#apps">Apps</a> ·
+  <a href="#t3-code">T3 Code</a> ·
+  <a href="#documentation">Docs</a> ·
+  <a href="https://github.com/syntaxbube/t3-code-docker-container/issues">Issues</a>
 </p>
 
-> [!IMPORTANT]
-> This is an independent Umbrel community app store. The apps are packaged here, not released officially by their upstream developers or by Umbrel.
+<p align="center">
+  <a href="https://github.com/syntaxbube/t3-code-docker-container/actions/workflows/image.yml"><img alt="Container image" src="https://img.shields.io/github/actions/workflow/status/syntaxbube/t3-code-docker-container/image.yml?style=flat-square&label=image"></a>
+  <a href="https://github.com/syntaxbube/t3-code-docker-container/actions/workflows/update-t3.yml"><img alt="T3 Code updates" src="https://img.shields.io/github/actions/workflow/status/syntaxbube/t3-code-docker-container/update-t3.yml?style=flat-square&label=t3%20updates"></a>
+  <img alt="AMD64 and ARM64" src="https://img.shields.io/badge/arch-amd64%20%7C%20arm64-informational?style=flat-square">
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue?style=flat-square"></a>
+</p>
+
+---
+
+A community app store for [Umbrel](https://umbrel.com): coding agents, AI tools, game servers, monitoring and everyday apps. Apps run on AMD64 and ARM64, so they work on a Raspberry Pi 5 as well as a mini PC.
 
 ## Add the store
 
-1. In Umbrel, open **App Store → Community App Stores**.
-2. Add `https://github.com/syntaxbube/t3-code-docker-container`.
-3. Install apps from the store's page.
+In Umbrel, open **App Store → Community App Stores** and add:
+
+```
+https://github.com/syntaxbube/t3-code-docker-container
+```
+
+The apps then show up on the store's page. Each app's description on Umbrel explains its first sign-in and setup.
+
+> [!NOTE]
+> This store is independent. The apps are packaged here, not released by their upstream developers or by Umbrel.
+
+## What you get
+
+- **Both architectures.** Every app except Valheim installs on AMD64 and ARM64. Where upstream ships only x86-64 images, or none at all, this store builds them.
+- **Pinned images.** Each image is pinned by digest, so an install gets exactly what was tested.
+- **Your data stays.** Apps keep their data in Umbrel's persistent storage and survive updates and container recreation.
+- **Checked updates.** CI watches upstream for new stable releases and checks every image for both architectures before an update ships. Umbrel then offers it; running apps are not upgraded behind your back.
+- **Fixes for known problems.** Paperclip runs its own Postgres so it works on a Pi 5. Anysub gets ARM64 builds. Mem0 gets current server images built from its release source.
 
 ## Apps
+
+### AI and coding
 
 | App | What it does | Port |
 | --- | --- | --- |
 | [**T3 Code**](#t3-code) | Codex and Claude Code in the browser, with optional T3 Connect remote access. | 3774 |
-| [**Minecraft Server Manager**](#minecraft-server-manager) | Host Minecraft Java servers from a web panel, with plugin and mod installs. ⚠️ Docker socket | 25564 |
+| **Capy Dock** | Makes your Umbrel a device that [Capy](https://capy.ai)'s hosted coding agents run threads on. Needs a Capy account. | 8873 |
+| **Hermes Agent** | AI agent by Nous Research with its own browser, terminal, memory and scheduled tasks, in the browser and in chat apps. Updates to new releases on its own. | 8872 |
+| **Paperclip** | Run AI agents as a team. Needs umbrelOS 2.0. | 8864 |
+| **Dusk Bot** | A team of AI bots with their own memory, browser and routines, on your own AI plan. Noncommercial license. | 8866 |
+| **Mem0** | Long-term memory for AI agents and apps, with a dashboard and a REST API. | 8871 |
+| **SillyTavern** | Chat and roleplay front end for AI models, including Umbrel's Ollama. | 8844 |
+| **Anysub** | Subtitles from audio and video with Whisper, with an editor and translation. | 8865 |
+
+### Game servers
+
+| App | What it does | Port |
+| --- | --- | --- |
+| [**Minecraft Server Manager**](docs/apps.md#minecraft-server-manager) | Host Minecraft Java servers from a web panel, with plugin and mod installs. ⚠️ Docker socket | 25564 |
+| **Pelican Panel** | Game server panel, the successor of Pterodactyl, with Wings and the game eggs set up for you. ⚠️ Docker socket | 8868 |
 | **PufferPanel** | Game server panel for Minecraft, Valheim, Terraria, Rust and more. ⚠️ Docker socket | 8841 |
 | **Valheim Server** | Dedicated Valheim server with automatic updates and backups. AMD64 only. | 8842 |
 | **GameVault** | Library and launcher for your own DRM-free PC games. | 8843 |
-| **SillyTavern** | Chat and roleplay front end for AI models, including Umbrel's Ollama. | 8844 |
-| **Dozzle** | Live logs for every container. ⚠️ Docker socket | 8845 |
+
+### Monitoring and alerts
+
+| App | What it does | Port |
+| --- | --- | --- |
 | **Beszel** | Lightweight server and container monitoring with alerts. ⚠️ Docker socket, host network | 8846 |
+| **Dozzle** | Live logs for every container. ⚠️ Docker socket | 8845 |
 | **Dashdot** | Live dashboard for CPU, memory, storage and network. ⚠️ Privileged | 8847 |
 | **Scrutiny** | Drive health (S.M.A.R.T.) monitoring with failure warnings. ⚠️ Privileged | 8848 |
 | **Gatus** | Status page and uptime checks, configured in a file. | 8849 |
-| **Homepage** | Customizable start page with widgets for many services. | 8850 |
-| **Kavita** | Reader for manga, comics and ebooks. | 8851 |
-| **Grist** | Spreadsheet and database in one. | 8852 |
-| **Glance** | Dashboard for feeds, news, weather and markets. | 8853 |
-| **Jellystat** | Watch statistics for Jellyfin. | 8854 |
-| **linkding** | Minimal bookmark manager. | 8856 |
-| **PairDrop** | Share files between devices in the browser. | 8857 |
-| **Joplin Server** | Sync server for Joplin notes. | 8858 |
-| **Unmanic** | Background optimization of your media library. | 8859 |
 | **Healthchecks** | Alerts when cron jobs and backups stop running. | 8861 |
 | **Gotify** | Self-hosted push notifications. | 8863 |
-| **Paperclip** | Run AI agents as a team. Uses its own Postgres container, so it works on Raspberry Pi 5, where the official app's embedded database crashes. Needs umbrelOS 2.0. | 8864 |
-| **Anysub** | Subtitles from audio and video with Whisper, with an editor and translation. Upstream is x86-64 only; this store adds ARM64 builds. | 8865 |
-| **Dusk Bot** | A team of AI bots with their own memory, browser and routines, on your own AI plan. Noncommercial license. | 8866 |
-| **ImmichFrame** | Photo frame slideshow from your Immich library on any screen. | 8867 |
-| **Pelican Panel** | Game server panel, the successor of Pterodactyl, with Wings and the game eggs set up for you. ⚠️ Docker socket | 8868 |
-| **Mem0** | Long-term memory for AI agents and apps, with a dashboard and a REST API. Mem0 publishes no current server images, so this store builds them from its release source. | 8871 |
-| **Hermes Agent** | AI agent by Nous Research with its own browser, terminal, memory and scheduled tasks, in the browser and in chat apps. Updates to new releases on its own. | 8872 |
-| **Capy Dock** | Makes your Umbrel a device that [Capy](https://capy.ai)'s hosted coding agents run threads on. Needs a Capy account. | 8873 |
 
-Each app's description on Umbrel explains its first sign-in and setup. Apps marked ⚠️ need more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel; privileged apps can read hardware and drives. PufferPanel, Pelican Panel and Minecraft Server Manager stop their game servers when the app stops. Kavita, Unmanic and GameVault read media from your Umbrel Downloads folder.
+### Media
+
+| App | What it does | Port |
+| --- | --- | --- |
+| **Kavita** | Reader for manga, comics and ebooks. | 8851 |
+| **Jellystat** | Watch statistics for Jellyfin. | 8854 |
+| **Unmanic** | Background optimization of your media library. | 8859 |
+| **ImmichFrame** | Photo frame slideshow from your Immich library on any screen. | 8867 |
+
+### Dashboards and productivity
+
+| App | What it does | Port |
+| --- | --- | --- |
+| **Homepage** | Customizable start page with widgets for many services. | 8850 |
+| **Glance** | Dashboard for feeds, news, weather and markets. | 8853 |
+| **Grist** | Spreadsheet and database in one. | 8852 |
+| **linkding** | Minimal bookmark manager. | 8856 |
+| **Joplin Server** | Sync server for Joplin notes. | 8858 |
+| **PairDrop** | Share files between devices in the browser. | 8857 |
+
+> [!WARNING]
+> Apps marked ⚠️ get more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel, and privileged apps can read hardware and drives. Only install them if you trust the app, and protect their logins. [App notes](docs/apps.md) has the details.
 
 ## T3 Code
 
 <img src="assets/icon.svg" alt="T3 Code icon" width="64" align="right">
 
-Use Codex and Claude Code through T3 Code on your Umbrel server. Projects and credentials stay in persistent storage, and T3 Connect provides optional remote access. You'll need your own provider account. Any subscription or usage charges are separate.
+[T3 Code](https://github.com/pingdotgg/t3code) on your Umbrel: Codex and Claude Code in one browser interface, with your projects, history and credentials in persistent storage. Bring your own ChatGPT or Claude account.
 
-### Features
-
-- Use Codex or Claude Code in T3 Code's browser interface after enabling the provider in settings.
-- Install on an AMD64 or ARM64 Umbrel machine. The backend does not publish a port directly on the host.
-- Use T3 Code's built-in browser without extra setup. T3 downloads headless Chrome (about 130 MB) the first time it is used.
-- Keep projects, conversation history, settings, and provider credentials across container recreation and app updates.
-- Link T3 Connect if you want to access the server remotely from supported clients.
-- Get container releases built and smoke-tested for both architectures. GitHub Actions also checks for new stable T3 Code releases.
-
-### Requirements
-
-| Requirement | Details |
-| --- | --- |
-| Host | Running Umbrel installation with support for community app stores |
-| CPU | AMD64 (x86-64) or ARM64 |
-| Provider | Your own Codex/ChatGPT or Claude account, according to the provider's access requirements |
-| Network | Internet access for downloading the app and authenticating providers |
-| Optional | A T3 account to set up T3 Connect remote access |
-
-### Quick start
-
-1. [Add the store](#add-the-store), install **T3 Code**, and open it from the Umbrel dashboard.
-2. Enter the app password from Umbrel's app details and select **Pair**. On first start the page shows T3 Code's download progress first; pairing opens once T3 Code is running.
+1. Install **T3 Code** and open it from the Umbrel dashboard.
+2. Enter the app password from Umbrel's app details and select **Pair**. On first start, the page shows T3 Code downloading; pairing opens once it is running.
 3. Go to **Settings → Providers**, enable Codex or Claude Code, and sign in.
 
-For Codex, select **Connect with ChatGPT**. For Claude Code, use the provider's sign-in flow. If needed, run `claude auth login` in the integrated terminal, follow the browser link, and paste the returned code into the terminal.
+Work in `/home/node/projects`. Node.js 24, Git, SSH, Python, ripgrep and a C++ toolchain are included, and the built-in browser works without setup. For access from your phone or another network, turn on [T3 Connect](docs/t3-code.md#remote-access-with-t3-connect).
 
-Create projects under `/home/node/projects`, or clone repositories there using the integrated terminal. Node.js 24, npm, Git, SSH, Bash, ripgrep, Python, make, and a C++ compiler are included. Other language toolchains are not bundled.
+Pinned tools: T3 Code **0.1.15**, Codex **0.167.0**, Claude Code **2.1.319**.
 
-The `/umbrel` page shows whether T3 Code is downloading, starting or running, and whether Claude Code installed. A browser that is already paired sees **Open T3 Code** first. New pairing links expire after five minutes. To pair another browser, enter the app password again.
+T3 Code and Claude Code are downloaded from their official releases on first start rather than shipped in the image. [Why, and everything else](docs/t3-code.md).
 
-### Remote access with T3 Connect
+## Documentation
 
-To use T3 Connect:
+- [T3 Code](docs/t3-code.md): requirements, T3 Connect, storage, backups and updates
+- [App notes](docs/apps.md): Minecraft Server Manager, host access, shared folders
+- [Troubleshooting](docs/troubleshooting.md): pairing, provider sign-in, T3 Connect, logs
+- [Development and releases](docs/development.md): architecture, CI, tests and releases
 
-1. On the `/umbrel` page, select **Remote access with T3 Connect**.
-2. Enter your Umbrel app password.
-3. Select **Turn on remote access**, open the sign-in page, and confirm the code shown in large type.
-4. Once the T3 server has restarted, the page shows whether remote access is on and reachable; **Check again** refreshes it. Sign in with the same T3 account in the official desktop/mobile client or at [app.t3.codes](https://app.t3.codes).
+## Contributing
 
-Turning remote access on or off restarts the T3 server and interrupts running tasks, so make these changes when it is idle; turning it off asks for confirmation first. Turning it off keeps the CLI authorization. The Cloudflare tunnel client is pinned to a specific version and its checksum is verified. It does not install a host service. Check external reachability with your T3 account after linking.
+Report packaging bugs and app requests in the [issue tracker](https://github.com/syntaxbube/t3-code-docker-container/issues). Problems with an app itself belong upstream. Before opening a pull request, read [Development and releases](docs/development.md).
 
-### Storage, backups, and updates
+## License and trademarks
 
-Umbrel mounts `${APP_DATA_DIR}/data/home` at `/home/node` in the container. This directory holds projects, conversation history (`.t3`), provider credentials, and Git/SSH configuration.
+The packaging in this repository is MIT licensed. Each app keeps its own license, and some need an account with their provider; see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Stop the app before making a manual backup of `data/` so its database is copied consistently. Restore files with UID/GID `1000:1000`. These backups contain credentials and should be protected. Files stored outside the mounted home may be lost when the container is recreated. Back up your projects before uninstalling.
-
-Use Umbrel to install app updates. Running `t3 update` or global npm updates inside the container is not supported as an update method. GitHub Actions checks upstream for a stable T3 Code release every six hours. When it finds one, it builds and smoke-tests images for AMD64 and ARM64 before publishing. Umbrel then makes the update available; running installations are not upgraded automatically.
-
-Pinned tools: T3 Code **0.1.15**, Codex **0.167.0**, Claude Code **2.1.319** (downloaded on first start, see below).
-
-**Claude Code is not bundled in the image.** It is proprietary software from Anthropic, so on first start the container downloads it in the background from the npm registry into your own persistent storage (`/home/node/.claude-cli`). T3 Code and Codex start immediately while Claude Code finishes installing (requiring internet access on first start). Your use of it is subject to Anthropic's terms. Set the environment variable `T3_INSTALL_CLAUDE_CODE=0` to skip the download. If it fails, the rest of the app continues running and the install is retried on the next restart.
-
-**T3 Code itself is not bundled in the image either.** T3 Code's release build includes proprietary libraries that this project may not redistribute: Cursor's SDK (`@cursor/sdk`, "© Anysphere Inc. All rights reserved") and Anthropic's Claude Agent SDK, which is compiled into the `t3` executable. So on first start, and after each T3 Code update, the container downloads the official, checksum-verified release from T3 Code's GitHub releases (about 180 MB, about 470 MB unpacked) into your persistent storage (`/home/node/.t3-app`), and then starts T3 Code. Until the download finishes, the app shows a message that T3 Code is being downloaded; a failed download is retried automatically. You obtain T3 Code and the libraries it includes from T3 Code's own release, under their respective licenses and terms.
-
-Codex and Claude Code remain pinned independently of automatic T3 Code updates. The [development guide](docs/development.md) explains how releases are built and published.
-
-### Troubleshooting
-
-The [troubleshooting guide](docs/troubleshooting.md) covers expired pairing links, provider sign-in, T3 Connect, persistent storage, and logs.
-
-## Minecraft Server Manager
-
-Packages [Minecraft Server Manager](https://github.com/anefzaoui/minecraft-server-manager) (MIT, upstream image pinned by digest, AMD64 and ARM64). It's a web panel for Paper, Purpur, Fabric, Forge, NeoForge, Quilt and Vanilla servers. It has a guided create wizard, a live console and chat, players, worlds, schedules, backups and a live map. Plugins and mods install from Modrinth, Hangar, SpigotMC, CurseForge (needs your API key) and GitHub Releases, with checksum verification.
-
-1. [Add the store](#add-the-store), install **Minecraft Server Manager**, and open it.
-2. The setup wizard asks for a 6-digit PIN. Right-click the app on the Umbrel home screen, choose **Troubleshoot**, and copy the `pin` value from the logs.
-3. Create the admin account, then create your first server.
-
-> [!WARNING]
-> The panel creates each Minecraft server as a sibling container on the host Docker daemon. It mounts `/var/run/docker.sock`, which is root-equivalent on your Umbrel. Use a strong password, enable two-factor authentication, and only give panel accounts to people you trust.
-
-- **Game ports** start at 25565 (TCP) and are published on the Umbrel host by each server container. Forward that port on your router so players can join from the internet.
-- **Data** lives in `${APP_DATA_DIR}/data`: worlds, mods, backups, the panel database and `.secret-key`, the key that encrypts stored secrets. Back up the whole directory.
-- **Stopping** the app gracefully stops every server it runs, so they no longer use CPU or memory. Servers with **Start on panel boot** start again when the app starts; others stay stopped until you start them.
-- **Uninstalling** leaves the stopped server containers behind. Delete servers in the panel before uninstalling.
-
-## Development and contributing
-
-See [Development and releases](docs/development.md) for architecture, CI, tests, and release instructions. Report packaging bugs in the [issue tracker](https://github.com/syntaxbube/t3-code-docker-container/issues).
-
-## Credits and license
-
-[T3 Code](https://github.com/pingdotgg/t3code) is developed by T3 Tools Inc. T3 Code and this packaging are MIT licensed. Bundled third-party tools have their own licenses and account requirements; see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The notices are also included in the image under `/usr/share/licenses/t3-umbrel/`. T3 Code is downloaded from its official release on first start rather than shipped in the image (see above). "T3", "Claude", "Codex" and other names belong to their owners and are used only to identify compatible software; this project is not affiliated with or endorsed by them.
-
-[Minecraft Server Manager](https://github.com/anefzaoui/minecraft-server-manager) is MIT licensed by its contributors and is used here as its unmodified upstream image. Minecraft is a trademark of Mojang Synergies AB; this store is not affiliated with Mojang or Microsoft.
+App names and logos belong to their owners and are used only to identify the software. This store is not affiliated with or endorsed by them, or by Umbrel.

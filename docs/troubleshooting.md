@@ -1,6 +1,6 @@
 # Troubleshooting and FAQ
 
-This page is for the [T3 Code for Umbrel](../README.md) community package.
+This page is for the [T3 Code for Umbrel](t3-code.md) community package.
 
 ## I cannot connect a browser
 
