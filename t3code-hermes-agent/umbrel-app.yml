@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-hermes-agent
 category: ai
 name: Hermes Agent
-version: "1.0.0-umbrel.1"
+version: "1.0.2-umbrel.1"
 tagline: The AI agent from Nous Research that grows with you
 icon: https://raw.githubusercontent.com/NousResearch/hermes-agent/v1.0.0/apps/desktop/assets/icon.png
 description: >-
@@ -35,7 +35,7 @@ description: >-
   trust. Updates to new Hermes Agent releases are published here
   automatically.
 releaseNotes: >-
-  Initial release.
+  Updated Hermes Agent to 1.0.2.
 developer: "Nous Research (upstream); packaged by syntaxbube"
 website: https://hermes-agent.nousresearch.com
 dependencies: []
