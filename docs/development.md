@@ -32,7 +32,7 @@ The workflow uses the built-in `GITHUB_TOKEN` for repository reads and package p
 
 ## Other apps: updates and image checks
 
-Every app except T3 Code runs its developer's image unchanged, pinned by tag and digest; Pelican Panel's container edits a few of the image's files when it starts. Nothing is built here, so CI does two things for these apps. Anysub and Mem0 are the exceptions, covered below.
+Every app except T3 Code runs its developer's image unchanged, pinned by tag and digest; Pelican Panel's container edits a few of the image's files when it starts. Nothing is built here, so CI does two things for these apps. Anysub and Mem0 are the exceptions, covered below, and Capy Dock, which has no image of its own.
 
 **[Update apps](../.github/workflows/update-apps.yml)** runs daily at 04:41 UTC, or from **Actions → Update apps → Run workflow**. For each app it looks for a newer stable tag of every image, using the rules in [`scripts/app-updates.yml`](../scripts/app-updates.yml):
 
@@ -42,6 +42,7 @@ Every app except T3 Code runs its developer's image unchanged, pinned by tag and
 - **Pull requests:** each app with an update gets one pull request on an `update-apps/<app>` branch. It contains the new tags pinned by digest, release notes and the image check results. If the checks fail, the pull request is a draft. Closing a pull request without merging declines that update, and the workflow won't reopen it.
 - **Automatic merges:** an app marked `auto_merge` (today only Hermes Agent, which is meant to stay on the latest release) has its pull request merged by the workflow when every check passed. A failed check leaves a draft for a maintainer as usual. If the merge itself fails, the run logs a warning and the pull request stays open.
 - **Hermes Agent:** the app uses upstream's `vX.Y.Z-desktop` images, which add the Agent Screen desktop to the regular image, so the tag rule only matches those. Release candidates and canaries have other tag shapes and are never picked.
+- **Capy Dock:** Capy publishes no image, and Capy Dock is proprietary, so nothing is built: the app runs the stock Node.js image (`node:24.x.y-bookworm`), and a script in its `docker-compose.yml` downloads the latest Capy Dock into the app's data on every start (checksum and `capy dock verify`, like Capy's installer), runs it under `script` because pairing needs a terminal, and serves the pairing page, which also answers the dock's confirmation question. With the `GITHUB_TOKEN` app setting it installs the latest GitHub CLI the same way and signs git in, because Capy uses a paired device's own credentials. `tests/capy-dock.test.mjs` runs the script against a stand-in for Capy's downloads and the dock. The app is skipped here because no image gives its version (its package version is its own); bump the Node.js image by hand.
 - **Valheim:** its image is only tagged by commit, so it's updated by hand.
 - **Pelican Panel:** upstream only publishes release candidates (`v1.0.0-rc.N`), which the tag rules can't order, so the whole app, including its Docker CLI sidecar, is updated by hand. When you bump it, boot it: its panel edits a few upstream PHP files at startup so it works by IP address (see the comment in its `docker-compose.yml`), and stops with `Cannot patch` if upstream changed those lines.
 

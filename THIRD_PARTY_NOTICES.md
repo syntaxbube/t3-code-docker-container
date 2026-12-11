@@ -41,6 +41,12 @@ license, linked from the app's `repo` in its `umbrel-app.yml`. Note in particula
 - **Mem0** (Apache-2.0) publishes no current server images, so this project builds
   `ghcr.io/syntaxbube/mem0-server` and `mem0-dashboard` from the unmodified upstream release
   source, with Mem0's license added to each image.
+- **Capy Dock** is proprietary software from Scrapybara, Inc. (Capy) with no published
+  image. The app runs the stock Node.js image, which downloads Capy Dock from Capy into the
+  app's data on start, checked against Capy's checksums and the manifest signed into it.
+  This project does not redistribute it, and Capy's
+  [Terms of Service](https://capy.ai/terms-of-service) apply to you. With a GitHub token
+  set, the app also downloads the GitHub CLI (MIT) from its releases the same way.
 - **Game servers:** the Minecraft, Valheim, Pelican and PufferPanel apps download game server
   software from its publishers (Mojang, Steam and others) when you create a server. That
   software is not part of this project, and its own license and terms, such as the
