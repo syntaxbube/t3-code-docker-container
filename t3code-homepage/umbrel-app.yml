@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-homepage
 category: files
 name: Homepage
-version: "2.9.1-umbrel.1"
+version: "2.10.0-umbrel.1"
 tagline: A fast, customizable start page for your services
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/png/homepage.png
 description: >-
@@ -15,7 +15,7 @@ description: >-
   widgets.yaml, bookmarks.yaml and settings.yaml). Homepage reloads them
   automatically. See gethomepage.dev for examples.
 releaseNotes: >-
-  Updated Homepage to 2.9.1.
+  Updated Homepage to 2.10.0.
 developer: "gethomepage (upstream); packaged by syntaxbube"
 website: https://gethomepage.dev
 dependencies: []
