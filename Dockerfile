@@ -33,18 +33,18 @@ EOF
 
 FROM fetch AS t3
 ARG TARGETARCH
-ARG T3_VERSION=0.1.15
+ARG T3_VERSION=0.1.16
 # T3 Code is not shipped in the image: its release bundles proprietary SDKs (Cursor's, and
 # Anthropic's Claude Agent SDK compiled into the executable) that this project may not
 # redistribute. This stage only verifies the pinned release archive and records where to get
 # it; container/t3-install.mjs downloads it into the user's storage on first start.
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) arch=x64; checksum=ea80913cdfb6c823614cac110dc86b32dc7a9fb3369cedacea029ef08414e7a4 ;; \
-      arm64) arch=arm64; checksum=e7dc5bb8d5fd0059fbca314810fd12e5e42b65f4222514059e6cd1b8c4670015 ;; \
+      amd64) arch=x64; checksum=f1ba7ef3a640126cfdffd328e2ddbc3d634aa251189889f10b2242a481d413ca ;; \
+      arm64) arch=arm64; checksum=44663d582c950774ef9fb1507349d96102dd3e71f5b728a88e20acf67b447c04 ;; \
       *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac; \
-    test "$T3_VERSION" = 0.1.15; \
+    test "$T3_VERSION" = 0.1.16; \
     url="https://github.com/pingdotgg/t3code/releases/download/v${T3_VERSION}/t3-${T3_VERSION}-linux-${arch}.tar.gz"; \
     node /fetch.js "$url" /tmp/t3.tar.gz "$checksum"; \
     mkdir -p /out/usr/local/share/t3-umbrel; \
