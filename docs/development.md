@@ -1,6 +1,6 @@
 # Development and releases
 
-This document describes how the independently maintained [T3 Code for Umbrel](../README.md) package is built, tested, and released. For installation and daily usage, start with the main README.
+This document describes how the independently maintained [T3 Code for Umbrel](t3-code.md) package is built, tested, and released. For installation and daily usage, see [T3 Code](t3-code.md).
 
 ## Architecture and security
 
