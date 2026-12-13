@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 syntaxbube
 """Find and apply upstream image updates for the store's apps (T3 Code has its own updater).
 
   update_apps.py check [--json]                 list apps with newer stable images

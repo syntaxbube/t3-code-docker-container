@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 syntaxbube
 import { escapeHtml } from './http-utils.mjs';
 
 // Shared look of the gateway's own pages (/umbrel and /umbrel/connect). Pages are rendered on
@@ -94,7 +96,7 @@ export function renderPage({ title, heading, pill, refresh, body, footer = '' })
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 ${refresh ? `<meta http-equiv="refresh" content="${Number(refresh)}">\n` : ''}<title>${escapeHtml(title)}</title>
-<!-- Unslop methodology: Damir Sokolovsky (@heydamir), CC BY 4.0. -->
+<!-- Unslop methodology: Damir Sokolovsky (@heydamir), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); adapted for this page. -->
 <style>${STYLE}</style>
 </head>
 <body>

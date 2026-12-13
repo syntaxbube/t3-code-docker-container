@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 syntaxbube
 """Minimal client for Docker Hub, GHCR and lscr.io (served from GHCR).
 
 Anonymous by default. In CI, GHCR_TOKEN (the workflow token) raises GHCR's rate limits.

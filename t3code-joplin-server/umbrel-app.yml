@@ -3,7 +3,7 @@ id: t3code-joplin-server
 category: files
 name: Joplin Server
 version: "3.7.6-umbrel.2"
-tagline: Sync your Joplin notes across all your devices
+tagline: Sync your Joplin notes across all your devices (personal use only)
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/joplin.svg
 description: >-
   Joplin Server syncs notes, notebooks and attachments between the Joplin apps on

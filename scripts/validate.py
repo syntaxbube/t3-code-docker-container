@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 syntaxbube
 """Validate the community store contract without an Umbrel host."""
 from pathlib import Path
 import re

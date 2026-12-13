@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { access, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,9 +29,14 @@ test('installs the pinned version into the persistent prefix once with isolated 
     await writeFile(join(binDir, 'claude'), '');
   };
   const env = { T3_CLAUDE_CODE_VERSION: '1.2.3' };
-  assert.equal(await ensureClaudeCode({ env, prefix, exec, log: quiet }), 'installed');
+  const tarball = Buffer.from('fake claude-code tarball');
+  const integrity = `sha512-${createHash('sha512').update(tarball).digest('base64')}`;
+  const downloads = [];
+  const download = async url => { downloads.push(url); return tarball; };
+  assert.equal(await ensureClaudeCode({ env, prefix, exec, log: quiet, integrity, download }), 'installed');
   assert.equal(calls[0][0], 'npm');
-  assert.ok(calls[0][1].includes('@anthropic-ai/claude-code@1.2.3'));
+  assert.deepEqual(downloads, ['https://registry.npmjs.org/@anthropic-ai/claude-code/-/claude-code-1.2.3.tgz']);
+  assert.ok(calls[0][1].at(-1).endsWith('claude-code.tgz'));
   assert.ok(calls[0][1].includes(prefix));
   assert.ok(calls[0][1].includes('--no-package-lock'));
   const cacheIndex = calls[0][1].indexOf('--cache');
@@ -68,6 +74,18 @@ test('pre-aborted signal skips install cleanly', async t => {
   assert.equal(
     await ensureClaudeCode({ env: { T3_CLAUDE_CODE_VERSION: '1.2.3' }, prefix, exec, log: quiet, signal: controller.signal }),
     'aborted',
+  );
+});
+
+test('integrity mismatch installs nothing and is non-fatal', async t => {
+  const prefix = await mkdtemp(join(tmpdir(), 'claude-'));
+  t.after(() => rm(prefix, { recursive: true, force: true }));
+  const exec = async () => assert.fail('must not run npm on integrity mismatch');
+  const download = async () => Buffer.from('tampered tarball');
+  const integrity = `sha512-${createHash('sha512').update(Buffer.from('genuine')).digest('base64')}`;
+  assert.equal(
+    await ensureClaudeCode({ env: { T3_CLAUDE_CODE_VERSION: '1.2.3' }, prefix, exec, log: quiet, integrity, download }),
+    'failed',
   );
 });
 

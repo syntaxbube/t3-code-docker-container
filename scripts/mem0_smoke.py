@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 syntaxbube
 """Boot the Mem0 app with freshly built images and use it the way its owner would.
 
   mem0_smoke.py SERVER_IMAGE DASHBOARD_IMAGE VERSION
@@ -147,6 +149,11 @@ def main():
     installed = subprocess.run(['docker', 'run', '--rm', '--entrypoint', 'pip', server_image, 'show', 'mem0ai'],
                                capture_output=True, text=True, check=True).stdout
     check(f'Version: {version}\n' in installed, f'the server image has mem0ai {version}')
+    # The workflow copies upstream's LICENSE into both build contexts; assert it landed in-image.
+    for image, path in ((server_image, '/app/LICENSE'), (dashboard_image, '/app/public/LICENSE')):
+        lic = subprocess.run(['docker', 'run', '--rm', '--entrypoint', 'cat', image, path],
+                             capture_output=True, text=True, check=True).stdout
+        check('Apache License' in lic and 'Version 2.0' in lic, f'{path} in {image} has the Apache-2.0 text')
 
     compose = yaml.safe_load((ROOT / APP / 'docker-compose.yml').read_text())
     compose['services'].pop('app_proxy')

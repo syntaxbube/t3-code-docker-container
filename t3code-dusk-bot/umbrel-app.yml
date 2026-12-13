@@ -3,7 +3,7 @@ id: t3code-dusk-bot
 category: ai
 name: Dusk Bot
 version: "0.2.44-umbrel.1"
-tagline: A team of AI bots with their own memory, browser and routines
+tagline: A team of AI bots with their own memory, browser and routines (non-commercial use)
 icon: https://raw.githubusercontent.com/DuskBotAI/duskbot/v0.2.38/public/app-icon-512.png
 description: >-
   Dusk Bot runs a team of AI bots on your Umbrel. Each bot is a chat with its

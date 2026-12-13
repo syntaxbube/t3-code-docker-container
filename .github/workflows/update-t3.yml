@@ -16,7 +16,7 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       base: ${{ steps.base.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
       - id: base
@@ -37,7 +37,7 @@ jobs:
             echo "::error::Secret UPDATE_T3_DEPLOY_KEY is not set; cannot push verified updates to protected main."
             exit 1
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: steps.release.outputs.available == 'true'
         with:
           name: t3-candidate
@@ -49,10 +49,10 @@ jobs:
     if: needs.detect.outputs.available == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.detect.outputs.base }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: t3-candidate
           path: /tmp/t3-candidate
@@ -75,21 +75,21 @@ jobs:
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ needs.detect.outputs.base }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: t3-candidate
           path: /tmp/t3-candidate
       - run: cp /tmp/t3-candidate/Dockerfile Dockerfile
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
@@ -117,18 +117,18 @@ jobs:
       VERSION: ${{ needs.detect.outputs.version }}
       BASE_SHA: ${{ needs.detect.outputs.base }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
           ssh-key: ${{ secrets.UPDATE_T3_DEPLOY_KEY }}
       - name: Refuse to overwrite changes made during the build
         run: test "$(git rev-parse HEAD)" = "$BASE_SHA"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: t3-candidate
           path: /tmp/t3-candidate
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -142,7 +142,7 @@ jobs:
             "$IMAGE:candidate-${VERSION}-${BASE_SHA}-arm64"
           DIGEST=$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '$1 == "Digest:" { print $2; exit }')
           python scripts/update_t3.py promote --candidate /tmp/t3-candidate --digest "$DIGEST"
-      - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML
+      - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML==6.0.4
       - run: python scripts/validate.py
       - run: git diff --check
       - name: Push verified update and tag to main

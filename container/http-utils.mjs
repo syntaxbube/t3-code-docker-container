@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 syntaxbube
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 export const sha256 = value => createHash('sha256').update(value).digest();
