@@ -28,10 +28,10 @@ jobs:
     outputs:
       apps: ${{ steps.list.outputs.apps }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML
+      - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML==6.0.4
       - id: list
         env:
           EVENT: ${{ github.event_name }}
@@ -67,8 +67,8 @@ jobs:
     env:
       GHCR_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - run: pip install --quiet PyYAML zstandard
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: pip install --quiet PyYAML==6.0.4 zstandard==0.26.0
       - name: Check images and boot ${{ matrix.app }}
         run: python3 scripts/check_images.py "${{ matrix.app }}" --boot --report report.md
       - if: always()

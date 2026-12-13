@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 syntaxbube
 import { escapeHtml } from './http-utils.mjs';
 import { formatMegabytes, renderPage } from './page.mjs';
 

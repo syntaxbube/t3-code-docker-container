@@ -3,6 +3,14 @@ MIT License
 Copyright (c) 2026 T3 Tools Inc.
 Copyright (c) 2026 syntaxbube (Umbrel packaging, setup page and container scripts)
 
+Scope: syntaxbube's MIT grant below covers only this repository's original packaging files
+(Compose files, manifests, container and scripts, the setup page, and the original store icon
+drawn for it). It does not cover T3 Code (upstream's own MIT, see licenses/t3code-MIT.txt; the
+T3 Tools Inc. copyright line above is upstream's), the T3 logo in assets/icon.svg (T3 Tools
+Inc.'s, used only to identify T3 Code), or any third-party component, each of which keeps its
+own license as listed in THIRD_PARTY_NOTICES.md. Contributions to those original files are
+made under the same MIT grant unless a file says otherwise.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

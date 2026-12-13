@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 syntaxbube
 # End-to-end test of an Anysub web and worker image pair, run the way the Umbrel package runs
 # them: as uid 1000 on bind mounts, with the worker command from t3code-anysub. It creates the
 # owner account with the setup code from the log, makes an API token, uploads a spoken clip,
@@ -36,6 +38,13 @@ mkdir -p "$WORK/database" "$WORK/media" "$WORK/models"
 chmod 777 "$WORK/database" "$WORK/media" "$WORK/models"  # also writable where uid 1000 is remapped
 sudo chown -R 1000:1000 "$WORK/database" "$WORK/media" "$WORK/models"
 docker network create "$NAME" >/dev/null
+
+# The redistributed images must carry upstream's AGPL text (scripts/anysub_patch.sh adds it).
+for img in "$WEB_IMAGE" "$WORKER_IMAGE"; do
+  docker run --rm --entrypoint cat "$img" /usr/share/licenses/anysub/LICENSE \
+    | grep -q "GNU AFFERO GENERAL PUBLIC LICENSE" || { echo "AGPL text missing in $img"; exit 1; }
+done
+echo "AGPL license text in both images: ok"
 
 docker run -d --name "$NAME-web" --network "$NAME" --network-alias t3code-anysub_web_1 \
   --user 1000:1000 -p "127.0.0.1:$PORT:3000" \

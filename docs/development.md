@@ -83,7 +83,7 @@ The app serves the dashboard and the API on one port through a Caddy `edge` serv
 - **Never bake proprietary software into the published image.** Claude Code is "All rights reserved" (Anthropic) and is installed at runtime into the user's volume by `container/claude-install.mjs`. T3 Code's release bundles proprietary libraries (Cursor's SDK and Anthropic's Claude Agent SDK, compiled into `t3`), so the image does not contain T3 Code at all: the Dockerfile's `t3` stage verifies the pinned release archive and records its URL and checksum in `/usr/local/share/t3-umbrel/t3-release.json`, `/usr/local/bin/t3` links to `/home/node/.t3-app/current/t3`, and `container/t3-install.mjs` downloads and unpacks the release there before `start.mjs` starts T3 Code. `scripts/smoke.sh` fails if Claude Code, T3 Code or either SDK appears in the image.
 - Keep `LICENSE`, `THIRD_PARTY_NOTICES.md` and `licenses/` in the image (`/usr/share/licenses/t3-umbrel/`). Update them when adding or upgrading a bundled component, and check each new component's license allows redistribution before adding it to the Dockerfile.
 - The upstream T3 archive is not redistributed; users download it unmodified from T3 Code's GitHub releases. A T3 Code update changes the pinned URL and checksum, which makes each install download the new release on its next start.
-- **Store apps** use their developers' published images and are not redistributed. An image this project builds or republishes (today Anysub's and Mem0's) must meet its license: for Anysub (AGPL-3.0), that means the modification notice and the corresponding source release described above; for Mem0 (Apache-2.0), a copy of its license in each image.
+- **Store apps** use their developers' published images and are not redistributed (Pelican Panel is the one runtime exception: its Compose file patches the panel's PHP files at start, on the user's Umbrel). Sidecar images (Postgres, pgvector, Caddy, Docker CLI, …) likewise keep their publishers' licenses, inventoried in `THIRD_PARTY_NOTICES.md`. An image this project builds or republishes (today Anysub's and Mem0's) must meet its license: for Anysub (AGPL-3.0), that means the modification notice, the corresponding source release described above, and upstream's LICENSE copied into each image (asserted by `scripts/anysub_smoke.sh`); for Mem0 (Apache-2.0), a copy of its license in each image (asserted by `scripts/mem0_smoke.py`). Both build workflows resolve the upstream release tag to its commit SHA in the `plan` job and build from that SHA, so a moved tag cannot change a published version.
 
 ## Image publishing and manual releases
 
@@ -91,7 +91,7 @@ Public images are published to [GitHub Container Registry](https://github.com/sy
 
 For a manual release:
 
-1. Update pinned tool versions and verified checksums in [Dockerfile](../Dockerfile).
+1. Update pinned tool versions and verified checksums in [Dockerfile](../Dockerfile) — the base-image digest and apt versions, `CODEX_VERSION` with `CODEX_INTEGRITY`, and, in [container/claude-install.mjs](../container/claude-install.mjs), the `PINNED_INTEGRITY` entry for `T3_CLAUDE_CODE_VERSION`.
 2. Update the package version, release notes, and relevant documentation.
 3. Push a tag matching `v<version>-umbrel.<revision>`.
 4. After the [Container image workflow](../.github/workflows/image.yml) succeeds, obtain the multi-platform digest with `docker buildx imagetools inspect`.

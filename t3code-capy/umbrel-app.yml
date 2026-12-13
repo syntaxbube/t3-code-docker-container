@@ -6,7 +6,7 @@ name: Capy Dock
 # Node.js image is not Capy's, so neither gives the version.
 version: "1.0.0"
 tagline: Run Capy's coding agents on your Umbrel
-icon: https://raw.githubusercontent.com/syntaxbube/t3-code-docker-container/main/assets/capy.png
+icon: https://capy.ai/_marketing/favicon/favicon.svg
 description: >-
   Capy is a hosted IDE where AI coding agents plan and write code in parallel
   threads and open pull requests on GitHub. This app runs Capy Dock, Capy's

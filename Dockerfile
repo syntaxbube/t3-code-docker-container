@@ -1,7 +1,9 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1.7
 # Independent downloads and Codex install run in parallel BuildKit stages, and the
 # frequently bumped T3 Code layer is last among tool layers so updates reuse apt/Codex caches.
-ARG NODE_IMAGE=node:24-bookworm-slim
+# The base image is digest-pinned (the 24-bookworm-slim manifest list, 2026-12-13); bump the
+# digest together with the tag, and re-pin the apt versions below, when moving Node/Debian.
+ARG NODE_IMAGE=node:24-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8
 
 FROM ${NODE_IMAGE} AS fetch
 COPY <<'EOF' /fetch.js
@@ -70,22 +72,37 @@ RUN set -eu; mkdir -p /out; \
 
 FROM ${NODE_IMAGE} AS codex
 ARG CODEX_VERSION=0.167.0
+# sha512 integrity (from the npm registry) of the @openai/codex@${CODEX_VERSION} tarball.
+# Bump it together with CODEX_VERSION; a mismatch fails the build.
+ARG CODEX_INTEGRITY=sha512-1FSQgbTIKAdTub5Ln6z36NT4eXDmBRkinfigzycbgn9yLZdJ3UdkQZqr0N7jnl8/D1xxT/Pz3Fl2l7S2dmRaFA==
 RUN --mount=type=cache,target=/root/.npm \
-    npm install --global --prefix /out/usr/local --no-audit --no-fund --no-update-notifier "@openai/codex@${CODEX_VERSION}"
+    npm pack --silent --pack-destination /tmp "@openai/codex@${CODEX_VERSION}" \
+    && CODEX_TGZ="/tmp/openai-codex-${CODEX_VERSION}.tgz" \
+    && INTEGRITY="$CODEX_INTEGRITY" CODEX_TGZ="$CODEX_TGZ" node -e ' \
+      const { createHash } = require("node:crypto"); const { readFileSync } = require("node:fs"); \
+      const actual = "sha512-" + createHash("sha512").update(readFileSync(process.env.CODEX_TGZ)).digest("base64"); \
+      if (actual !== process.env.INTEGRITY) { console.error("Codex tarball integrity mismatch"); process.exit(1); }' \
+    && npm install --global --prefix /out/usr/local --no-audit --no-fund --no-update-notifier "$CODEX_TGZ" \
+    && rm "$CODEX_TGZ"
 
 FROM ${NODE_IMAGE}
 LABEL org.opencontainers.image.source="https://github.com/syntaxbube/t3-code-docker-container" \
       org.opencontainers.image.title="T3 Code for Umbrel" \
-      org.opencontainers.image.licenses="MIT"
+      org.opencontainers.image.licenses="MIT AND Apache-2.0"
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
     && apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl git openssh-client ripgrep python3 make g++ \
-    libatomic1 libsecret-1-0 procps \
-    libnss3 libglib2.0-0 libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 libdbus-1-3 \
-    libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 libxrandr2 \
-    libxkbcommon0 libgbm1 libasound2 libexpat1 fontconfig fonts-liberation
+    ca-certificates=20230311+deb12u1 curl=7.88.1-10+deb12u15 git=1:2.39.5-0+deb12u3 \
+    openssh-client=1:9.2p1-2+deb12u10 ripgrep=13.0.0-4+b2 python3=3.11.2-1+b1 \
+    make=4.3-4.1 g++=4:12.2.0-3 libatomic1=12.2.0-14+deb12u1 libsecret-1-0=0.20.5-3 \
+    procps=2:4.0.2-3 libnss3=2:3.87.1-1+deb12u2 libglib2.0-0=2.74.6-2+deb12u9 \
+    libatk1.0-0=2.46.0-5 libatk-bridge2.0-0=2.46.0-5 libatspi2.0-0=2.46.0-5 \
+    libdbus-1-3=1.14.10-1~deb12u1 libx11-6=2:1.8.4-2+deb12u2 libxcb1=1.15-1 \
+    libxcomposite1=1:0.4.5-1 libxdamage1=1:1.1.6-1 libxext6=2:1.3.4-1+b1 \
+    libxfixes3=1:6.0.0-2 libxrandr2=2:1.5.2-2+b1 libxkbcommon0=1.5.0-1 \
+    libgbm1=22.3.6-1+deb12u2 libasound2=1.2.8-1+b1 libexpat1=2.5.0-1+deb12u2 \
+    fontconfig=2.14.1-4 fonts-liberation=1:1.07.4-11
 # The libraries and fonts after procps are what `t3 browser setup` would install for T3
 # Code's built-in browser; the app runs unprivileged, so it cannot install them itself. T3
 # downloads the browser (headless Chrome) on first use. Chrome's own sandbox needs user

@@ -20,8 +20,8 @@ jobs:
     env:
       GHCR_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
-      - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML==6.0.4
       - id: check
         run: |
           apps=$(python3 scripts/update_apps.py check --json)
@@ -44,10 +44,10 @@ jobs:
       GHCR_TOKEN: ${{ github.token }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
-      - run: pip install --quiet PyYAML zstandard
+      - run: pip install --quiet PyYAML==6.0.4 zstandard==0.26.0
       - name: Pin the new images and bump the package version
         id: apply
         run: |

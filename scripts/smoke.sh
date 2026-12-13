@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 syntaxbube
 set -euo pipefail
 image=${1:?Supply an image}
 name="t3-smoke-${RANDOM}"

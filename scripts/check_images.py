@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 syntaxbube
 """Check an app's pinned images before they reach the store.
 
   check_images.py APP [APP ...] [--boot] [--report FILE]

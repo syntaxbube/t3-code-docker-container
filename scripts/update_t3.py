@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 syntaxbube
 """Prepare stable T3 candidates; promote only after CI supplies a tested image digest."""
 import argparse
 import hashlib
