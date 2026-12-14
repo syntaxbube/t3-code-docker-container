@@ -166,7 +166,13 @@ test('docker_bridge proxies Docker socket, validates viewer targets, and hooks E
               s.once("data", (d) => { s.destroy(); resolve(d.toString()); });
               s.write("RFB 003.008\\n");
             });
-            console.log(JSON.stringify({ direct, bridged, homedir: os.userInfo().homedir }));
+            const bridged10 = await new Promise((resolve, reject) => {
+              const s = createConnection({ host: "10.0.0.2", port: 6902 });
+              s.once("error", reject);
+              s.once("data", (d) => { s.destroy(); resolve(d.toString()); });
+              s.write("RFB 003.008\\n");
+            });
+            console.log(JSON.stringify({ direct, bridged, bridged10, homedir: os.userInfo().homedir }));
             `,
           ],
           {
@@ -189,6 +195,7 @@ test('docker_bridge proxies Docker socket, validates viewer targets, and hooks E
       const parsed = JSON.parse(probe.stdout.trim());
       assert.equal(parsed.direct, 'RFB:hello');
       assert.ok(parsed.bridged.startsWith('BRIDGED:172.20.0.2:6901\n'), `unexpected bridged output: ${parsed.bridged}`);
+      assert.ok(parsed.bridged10.startsWith('BRIDGED:10.0.0.2:6902\n'), `unexpected 10/8 bridged output: ${parsed.bridged10}`);
       if (process.getuid() === 1000) {
         assert.equal(parsed.homedir, '/data');
       }

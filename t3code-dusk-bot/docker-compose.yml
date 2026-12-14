@@ -39,7 +39,7 @@ services:
         const DOCKER_SOCK = DIR + "/docker.sock";
         const VIEWER_SOCK = DIR + "/viewer.sock";
         const HOOK_FILE = DIR + "/viewer-hook.cjs";
-        const PRIVATE_IP = /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)\d{1,3}\.\d{1,3}$$/;
+        const PRIVATE_IP = /^(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}$$/;
         fs.mkdirSync(DIR, { recursive: true });
         fs.chmodSync(DIR, 0o755);
         for (const p of [DOCKER_SOCK, VIEWER_SOCK]) { try { fs.unlinkSync(p); } catch {} }
@@ -49,7 +49,7 @@ services:
           'const net = require("node:net");',
           'const os = require("node:os");',
           'const VIEWER_SOCK = "/docker-bridge/viewer.sock";',
-          'const PRIVATE_IP = /^(10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|192\\.168\\.)\\d{1,3}\\.\\d{1,3}$$/;',
+          'const PRIVATE_IP = /^(?:10\\.\\d{1,3}|172\\.(?:1[6-9]|2\\d|3[01])|192\\.168)\\.\\d{1,3}\\.\\d{1,3}$$/;',
           'const origUserInfo = os.userInfo;',
           'os.userInfo = function (opts) {',
           '  const info = origUserInfo.call(os, opts);',
