@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: ai
 name: Dusk Bot
-version: "0.2.45-umbrel.2"
+version: "0.2.45-umbrel.3"
 tagline: A team of AI bots with their own memory, browser and routines
 icon: https://raw.githubusercontent.com/DuskBotAI/duskbot/v0.2.38/public/app-icon-512.png
 requiresHttps: true
@@ -41,10 +41,8 @@ description: >-
   browser before saving them to the vault, which needs an HTTPS page. Umbrel
   opens the app over HTTPS, also at your Umbrel's IP address.
 releaseNotes: >-
-  Fixed saving a password in the vault, which failed with "This server could
-  not prove it is the one this app connected" when Dusk Bot was opened at your
-  Umbrel's IP address. The app now opens over HTTPS, which the vault's
-  encryption needs. Requires umbrelOS 2.0 or later.
+  Fixed bot desktops never becoming ready ("Connecting..." in the app): the
+  Docker bridge dropped the output of commands run inside a desktop.
 developer: "dusk bot (upstream); packaged by syntaxbube"
 website: https://dusk.bot
 dependencies: []
