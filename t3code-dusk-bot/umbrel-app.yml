@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-dusk-bot
 category: ai
 name: Dusk Bot
-version: "0.2.44-umbrel.1"
+version: "0.2.45-umbrel.1"
 tagline: A team of AI bots with their own memory, browser and routines
 icon: https://raw.githubusercontent.com/DuskBotAI/duskbot/v0.2.38/public/app-icon-512.png
 description: >-
@@ -23,8 +23,9 @@ description: >-
   apply; for heavy use by many bots, an API key may be the better fit.
 
 
-  Bots browse the web with a real Chrome, so give the app at least 2 GB of free
-  memory.
+  Bots browse the web with a real Chrome and can each run their own isolated
+  Linux desktop container on your Umbrel (with live view and Take Control), so
+  give the app at least 2 GB of free memory.
 
 
   Dusk Bot is source-available under the PolyForm Noncommercial license: free
@@ -32,7 +33,9 @@ description: >-
   If you sign in to a dusk bot account, anonymous usage counts are on by
   default; turn them off under Settings > Privacy.
 releaseNotes: >-
-  Updated Dusk Bot to 0.2.44.
+  Updated Dusk Bot to 0.2.45, enabled per-bot Linux desktops with live Take
+  Control on Umbrel's Docker daemon, and fixed containerized Chrome sandboxing,
+  home-directory persistence, and HTTPS/SSE live browser streaming.
 developer: "dusk bot (upstream); packaged by syntaxbube"
 website: https://dusk.bot
 dependencies: []

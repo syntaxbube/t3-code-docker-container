@@ -26,8 +26,15 @@ EXTRA_ACCESS = {
     't3code-gamevault': {'server': {'volumes': [DOWNLOADS + '/games:/files']}},
     't3code-kavita': {'web': {'volumes': [DOWNLOADS + ':/downloads']}},
     't3code-unmanic': {'web': {'volumes': [DOWNLOADS + ':/library']}},
-    # The edge proxy and the pairing helper share the server's namespace to reach it on loopback.
-    't3code-dusk-bot': {'edge': {'network_mode': 'service:server'}, 'pairing': {'network_mode': 'service:server'}},
+    # The edge proxy and pairing helper share the server's namespace to reach it on loopback;
+    # docker_bridge exposes host Docker and private bot-desktop viewer ports to uid 1000 over
+    # 0600 Unix sockets; shutdown supplies the static docker CLI and stops sibling desktops.
+    't3code-dusk-bot': {
+        'docker_bridge': {'volumes': [DOCKER_SOCKET], 'network_mode': 'host'},
+        'edge': {'network_mode': 'service:server'},
+        'pairing': {'network_mode': 'service:server'},
+        'shutdown': {'volumes': [DOCKER_SOCKET]},
+    },
 }
 CATEGORIES = {'files', 'bitcoin', 'networking', 'developer', 'media', 'social', 'ai', 'automation', 'finance', 'crypto'}
 
