@@ -132,10 +132,15 @@ class ApplyTests(unittest.TestCase):
             resolve_calls.append((reg, repo, tag))
             return 'sha256:' + 'f' * 64, {}
 
+        tags_by_repo = {
+            'duskbotai/duskbot': ['v9.9.9'],
+            'library/caddy': [updater.image_tag(current['edge'])],
+            'library/docker': [updater.image_tag(current['shutdown'])],
+        }
         result = updater.apply(
             't3code-dusk-bot',
             CONFIG,
-            list_tags=lambda reg, repo: ['v9.9.9'] if repo == 'duskbotai/duskbot' else [updater.image_tag(current['edge'])],
+            list_tags=lambda reg, repo: tags_by_repo[repo],
             resolve=resolve,
             root=self.root,
         )
@@ -144,8 +149,10 @@ class ApplyTests(unittest.TestCase):
         expected_ref = 'ghcr.io/duskbotai/duskbot:v9.9.9@sha256:' + 'f' * 64
         self.assertEqual(resolve_calls, [('ghcr.io', 'duskbotai/duskbot', 'v9.9.9')])
         self.assertEqual(compose['server']['image'], expected_ref)
+        self.assertEqual(compose['docker_bridge']['image'], expected_ref)
         self.assertEqual(compose['pairing']['image'], expected_ref)
         self.assertEqual(compose['edge']['image'], current['edge'])
+        self.assertEqual(compose['shutdown']['image'], current['shutdown'])
         self.assertEqual(manifest['version'], '9.9.9-umbrel.1')
         self.assertEqual(manifest['releaseNotes'], 'Updated Dusk Bot to 9.9.9.')
         self.assertEqual(result['key'], 'ghcr.io/duskbotai/duskbot:v9.9.9')

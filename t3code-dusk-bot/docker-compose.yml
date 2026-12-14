@@ -8,8 +8,133 @@ services:
       # Umbrel's login stays in front of the app. Webhooks carry their own per-hook secrets and
       # are called by other services, so they skip it.
       PROXY_AUTH_WHITELIST: "/hooks/*"
+  # Bridges host Docker access and bot-desktop viewer connections to the unprivileged server
+  # (uid 1000). Runs in the host network namespace with no listening TCP ports—only two
+  # 0600 Unix sockets owned by uid 1000—so the server can create sibling bot-desktop containers
+  # without running as root, and can reach each desktop's private noVNC port on the isolated
+  # duskbot-desktop bridge.
+  docker_bridge:
+    image: ghcr.io/duskbotai/duskbot:v0.2.45@sha256:9608bb6628ec17f542022e06b4db00bf469081633f717d6de43a0934e4f4960f
+    user: "0:0"
+    network_mode: host
+    restart: on-failure
+    init: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${APP_DATA_DIR}/data/docker-bridge:/docker-bridge
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /docker-bridge/docker.sock && test -S /docker-bridge/viewer.sock && test -f /docker-bridge/viewer-hook.cjs"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+      start_period: 2s
+    command:
+      - node
+      - --input-type=module
+      - -e
+      - |
+        import fs from "node:fs";
+        import net from "node:net";
+        const DIR = "/docker-bridge";
+        const DOCKER_SOCK = DIR + "/docker.sock";
+        const VIEWER_SOCK = DIR + "/viewer.sock";
+        const HOOK_FILE = DIR + "/viewer-hook.cjs";
+        const PRIVATE_IP = /^(10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)\d{1,3}\.\d{1,3}$$/;
+        fs.mkdirSync(DIR, { recursive: true });
+        fs.chmodSync(DIR, 0o755);
+        for (const p of [DOCKER_SOCK, VIEWER_SOCK]) { try { fs.unlinkSync(p); } catch {} }
+        const hook = [
+          '"use strict";',
+          'const fs = require("node:fs");',
+          'const net = require("node:net");',
+          'const os = require("node:os");',
+          'const VIEWER_SOCK = "/docker-bridge/viewer.sock";',
+          'const PRIVATE_IP = /^(10\\.|172\\.(1[6-9]|2\\d|3[01])\\.|192\\.168\\.)\\d{1,3}\\.\\d{1,3}$$/;',
+          'const origUserInfo = os.userInfo;',
+          'os.userInfo = function (opts) {',
+          '  const info = origUserInfo.call(os, opts);',
+          '  if (process.env.HOME && typeof process.getuid === "function" && process.getuid() === 1000) {',
+          '    return Object.assign({}, info, { homedir: process.env.HOME });',
+          '  }',
+          '  return info;',
+          '};',
+          'const origConnect = net.Socket.prototype.connect;',
+          'net.Socket.prototype.connect = function (...args) {',
+          '  const first = Array.isArray(args[0]) ? args[0][0] : args[0];',
+          '  const cb = Array.isArray(args[0]) ? args[0][1] : args[1];',
+          '  const port = first && typeof first === "object" ? Number(first.port) : NaN;',
+          '  const host = first && typeof first === "object" && typeof first.host === "string" ? first.host : "";',
+          '  if (Number.isInteger(port) && port >= 6901 && port <= 6999 && PRIVATE_IP.test(host) && fs.existsSync(VIEWER_SOCK)) {',
+          '    const ret = origConnect.call(this, { path: VIEWER_SOCK }, typeof cb === "function" ? cb : undefined);',
+          '    this.write(host + ":" + port + "\\n");',
+          '    return ret;',
+          '  }',
+          '  return origConnect.apply(this, args);',
+          '};',
+          '',
+        ].join("\n");
+        const tmp = HOOK_FILE + ".tmp";
+        fs.writeFileSync(tmp, hook, { mode: 0o644 });
+        fs.chownSync(tmp, 1000, 1000);
+        fs.renameSync(tmp, HOOK_FILE);
+        const dockerServer = net.createServer((client) => {
+          const upstream = net.createConnection("/var/run/docker.sock");
+          const close = () => { client.destroy(); upstream.destroy(); };
+          client.once("error", close);
+          upstream.once("error", close);
+          client.pipe(upstream).pipe(client);
+        });
+        const viewerServer = net.createServer((client) => {
+          let buf = Buffer.alloc(0);
+          let upstream = null;
+          const fail = () => { client.destroy(); upstream?.destroy(); };
+          const timer = setTimeout(fail, 5000);
+          client.once("error", fail);
+          const onData = (chunk) => {
+            buf = buf.length ? Buffer.concat([buf, chunk]) : chunk;
+            const nl = buf.indexOf(10);
+            if (nl === -1) {
+              if (buf.length > 64) { clearTimeout(timer); fail(); }
+              return;
+            }
+            clearTimeout(timer);
+            client.off("data", onData);
+            const line = buf.subarray(0, nl).toString("utf8").trim();
+            const rest = buf.subarray(nl + 1);
+            const idx = line.lastIndexOf(":");
+            const host = idx > 0 ? line.slice(0, idx) : "";
+            const port = idx > 0 ? Number(line.slice(idx + 1)) : NaN;
+            if (!PRIVATE_IP.test(host) || !Number.isInteger(port) || port < 6901 || port > 6999) {
+              fail();
+              return;
+            }
+            upstream = net.createConnection({ host, port });
+            upstream.setNoDelay(true);
+            client.setNoDelay(true);
+            upstream.once("error", fail);
+            if (rest.length) upstream.write(rest);
+            client.pipe(upstream).pipe(client);
+          };
+          client.on("data", onData);
+        });
+        dockerServer.listen(DOCKER_SOCK, () => {
+          fs.chownSync(DOCKER_SOCK, 1000, 1000);
+          fs.chmodSync(DOCKER_SOCK, 0o600);
+        });
+        viewerServer.listen(VIEWER_SOCK, () => {
+          fs.chownSync(VIEWER_SOCK, 1000, 1000);
+          fs.chmodSync(VIEWER_SOCK, 0o600);
+        });
+        const stop = () => {
+          dockerServer.close();
+          viewerServer.close();
+          for (const p of [DOCKER_SOCK, VIEWER_SOCK]) { try { fs.unlinkSync(p); } catch {} }
+          process.exit(0);
+        };
+        process.on("SIGTERM", stop);
+        process.on("SIGINT", stop);
   server:
-    image: ghcr.io/duskbotai/duskbot:v0.2.44@sha256:49662719579bfb626dc98bb402a6e535b5e38aee6586e4de8c690adeb392a0e4
+    image: ghcr.io/duskbotai/duskbot:v0.2.45@sha256:9608bb6628ec17f542022e06b4db00bf469081633f717d6de43a0934e4f4960f
     user: "1000:1000"
     restart: on-failure
     stop_grace_period: 30s
@@ -17,15 +142,27 @@ services:
     # shared memory (upstream deploy/docker-compose.yml).
     init: true
     shm_size: 512m
+    depends_on:
+      docker_bridge:
+        condition: service_healthy
     environment:
       HOME: /data
+      PATH: /data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       DUSK_PORT: "8799"
       DUSK_WEBHOOK_PORT: "8800"
       DUSK_PUBLIC_URL: http://${DEVICE_DOMAIN_NAME}:8866
       DUSK_WEBHOOK_PUBLIC_URL: http://${DEVICE_DOMAIN_NAME}:8866
       DUSK_ENVIRONMENT_LABEL: Umbrel
+      # Enables Dusk Bot's native per-bot Linux desktops (ghcr.io/duskbotai/dusk-desktop)
+      # on this Umbrel's Docker daemon via the unprivileged docker_bridge socket.
+      DUSK_VPS_DOCKER: local
+      DOCKER_HOST: unix:///docker-bridge/docker.sock
+      # Containerized Chrome cannot use Linux user namespaces; the container is the sandbox.
+      DUSK_BROWSER_SANDBOX: "0"
+      NODE_OPTIONS: --require=/docker-bridge/viewer-hook.cjs
     volumes:
       - ${APP_DATA_DIR}/data/dusk:/data
+      - ${APP_DATA_DIR}/data/docker-bridge:/docker-bridge
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8799/api/health | grep -q duskbot"]
       interval: 30s
@@ -36,8 +173,9 @@ services:
   # its owner's own commands. Upstream puts Caddy in the same network namespace to receive
   # outside requests; this does the same over plain HTTP for Umbrel's app proxy. Caddy keeps
   # the real Host and adds X-Forwarded-For, so the server treats every request through it as
-  # remote: a browser must pair. The admin API is off, so nothing in the namespace can
-  # reconfigure it.
+  # remote: a browser must pair. trusted_proxies preserves X-Forwarded-Proto from Umbrel's
+  # proxy so WebSocket viewers pass same-origin checks over HTTPS too, and SSE stays
+  # uncompressed so live browser frames stream without buffering.
   edge:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     network_mode: "service:server"
@@ -52,9 +190,13 @@ services:
         {
           admin off
           auto_https off
+          servers {
+            trusted_proxies static private_ranges
+          }
         }
         :8080 {
-          encode zstd gzip
+          @compressible not header Accept *text/event-stream*
+          encode @compressible zstd gzip
           handle /hooks/* {
             reverse_proxy 127.0.0.1:8800
           }
@@ -73,7 +215,7 @@ services:
   # (over loopback, as the owner) and prints it to the app's log, with a new one before each
   # expires. Once a device is paired it prints nothing more, unless every device is removed.
   pairing:
-    image: ghcr.io/duskbotai/duskbot:v0.2.44@sha256:49662719579bfb626dc98bb402a6e535b5e38aee6586e4de8c690adeb392a0e4
+    image: ghcr.io/duskbotai/duskbot:v0.2.45@sha256:9608bb6628ec17f542022e06b4db00bf469081633f717d6de43a0934e4f4960f
     network_mode: "service:server"
     user: "1000:1000"
     restart: on-failure
@@ -116,3 +258,38 @@ services:
           }
           await sleep(10000);
         }
+  # Supplies the static Docker CLI to the server's ~/.local/bin (so bots can create and drive
+  # sibling desktop containers) and stops those desktop containers when Umbrel stops the app.
+  shutdown:
+    image: docker:29.10.2-cli@sha256:04cbc2724f4e80bad1647a05ba727c85e1dc6f48a75022438d5865a593109798
+    restart: on-failure
+    depends_on:
+      - server
+    stop_grace_period: 1m
+    volumes:
+      - ${APP_DATA_DIR}/data/dusk:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mkdir -p /data/.local/bin
+        cp /usr/local/bin/docker /data/.local/bin/.docker.tmp
+        chmod 0755 /data/.local/bin/.docker.tmp
+        chown 1000:1000 /data/.local /data/.local/bin /data/.local/bin/.docker.tmp
+        mv -f /data/.local/bin/.docker.tmp /data/.local/bin/docker
+        stop_desktops() {
+          ids=""
+          for lbl in duskbot.vps=1 openmausbot.vps=1 duskbot.local-vm=1; do
+            for id in $$(docker ps -q --filter "label=$$lbl"); do
+              ids="$$ids $$id"
+            done
+          done
+          if [ -n "$$ids" ]; then
+            echo "Stopping Dusk Bot desktop containers:$$ids"
+            docker stop --time 30 $$ids >/dev/null
+          fi
+          exit 0
+        }
+        trap stop_desktops TERM INT
+        echo "Docker CLI ready; waiting to stop Dusk Bot desktops when the app stops."
+        while :; do sleep 3600 & wait $$!; done
