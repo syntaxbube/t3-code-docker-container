@@ -77,8 +77,9 @@ services:
         fs.writeFileSync(tmp, hook, { mode: 0o644 });
         fs.chownSync(tmp, 1000, 1000);
         fs.renameSync(tmp, HOOK_FILE);
-        const dockerServer = net.createServer((client) => {
-          const upstream = net.createConnection("/var/run/docker.sock");
+        // Half-open on both sides: `docker exec` closes its write side first and still waits for output.
+        const dockerServer = net.createServer({ allowHalfOpen: true }, (client) => {
+          const upstream = net.createConnection({ path: "/var/run/docker.sock", allowHalfOpen: true });
           const close = () => { client.destroy(); upstream.destroy(); };
           client.once("error", close);
           upstream.once("error", close);

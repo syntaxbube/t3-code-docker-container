@@ -77,8 +77,11 @@ test('docker_bridge proxies Docker socket, validates viewer targets, and hooks E
   const fakeDockerSock = path.join(tmpDir, 'host-docker.sock');
 
   // Mock host Docker daemon socket that echoes bytes with a prefix.
-  const mockDocker = net.createServer((sock) => {
+  // Like the daemon on `docker exec`: answers the request, then sends more output after the client's FIN.
+  const mockDocker = net.createServer({ allowHalfOpen: true }, (sock) => {
+    sock.on('error', () => {});
     sock.on('data', (chunk) => sock.write(Buffer.concat([Buffer.from('DOCKER:'), chunk])));
+    sock.on('end', () => setTimeout(() => sock.end('+AFTER-FIN'), 20));
   });
   await new Promise((resolve) => mockDocker.listen(fakeDockerSock, resolve));
 
@@ -118,6 +121,18 @@ test('docker_bridge proxies Docker socket, validates viewer targets, and hooks E
       client.write('GET /_ping HTTP/1.1\r\n\r\n');
     });
     assert.equal(dockerReply, 'DOCKER:GET /_ping HTTP/1.1\r\n\r\n');
+
+    // 1b. A client that half-closes (as `docker exec` does) still receives the daemon's output.
+    const halfClosed = await new Promise((resolve, reject) => {
+      let got = '';
+      const client = net.createConnection({ path: dockerSock, allowHalfOpen: true });
+      client.once('error', reject);
+      client.on('data', (d) => { got += d; });
+      client.once('close', () => resolve(got));
+      client.write('exec');
+      client.end();
+    });
+    assert.equal(halfClosed, 'DOCKER:exec+AFTER-FIN');
 
     // 2. Viewer socket rejects public IPs, loopback, and non-viewer ports.
     for (const badTarget of ['8.8.8.8:6901', '127.0.0.1:6901', '172.20.0.2:8080', '172.20.0.2:7000']) {
