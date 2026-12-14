@@ -150,8 +150,8 @@ services:
       PATH: /data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       DUSK_PORT: "8799"
       DUSK_WEBHOOK_PORT: "8800"
-      DUSK_PUBLIC_URL: http://${DEVICE_DOMAIN_NAME}:8866
-      DUSK_WEBHOOK_PUBLIC_URL: http://${DEVICE_DOMAIN_NAME}:8866
+      DUSK_PUBLIC_URL: https://${DEVICE_DOMAIN_NAME}:8866
+      DUSK_WEBHOOK_PUBLIC_URL: https://${DEVICE_DOMAIN_NAME}:8866
       DUSK_ENVIRONMENT_LABEL: Umbrel
       # Enables Dusk Bot's native per-bot Linux desktops (ghcr.io/duskbotai/dusk-desktop)
       # on this Umbrel's Docker daemon via the unprivileged docker_bridge socket.

@@ -48,7 +48,7 @@
 | **Gotify** | Self-hosted push notifications. | 8863 |
 | **Paperclip** | Run AI agents as a team. Uses its own Postgres container, so it works on Raspberry Pi 5, where the official app's embedded database crashes. Needs umbrelOS 2.0. | 8864 |
 | **Anysub** | Subtitles from audio and video with Whisper, with an editor and translation. Upstream is x86-64 only; this store adds ARM64 builds. | 8865 |
-| **Dusk Bot** | A team of AI bots with their own memory, browser and routines, on your own AI plan. Noncommercial license. | 8866 |
+| **Dusk Bot** | A team of AI bots with their own memory, browser and routines, on your own AI plan. Noncommercial license. Needs umbrelOS 2.0. | 8866 |
 | **ImmichFrame** | Photo frame slideshow from your Immich library on any screen. | 8867 |
 | **Pelican Panel** | Game server panel, the successor of Pterodactyl, with Wings and the game eggs set up for you. ⚠️ Docker socket | 8868 |
 | **Mem0** | Long-term memory for AI agents and apps, with a dashboard and a REST API. Mem0 publishes no current server images, so this store builds them from its release source. | 8871 |
