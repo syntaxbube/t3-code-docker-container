@@ -14,7 +14,7 @@ services:
   # without running as root, and can reach each desktop's private noVNC port on the isolated
   # duskbot-desktop bridge.
   docker_bridge:
-    image: ghcr.io/duskbotai/duskbot:v0.2.45@sha256:9608bb6628ec17f542022e06b4db00bf469081633f717d6de43a0934e4f4960f
+    image: ghcr.io/duskbotai/duskbot:v0.2.46@sha256:64294bf088d9ad8cd8c0a9daa37a364b9769e743b2972c40fa6a3703622d72f0
     user: "0:0"
     network_mode: host
     restart: on-failure
@@ -135,7 +135,7 @@ services:
         process.on("SIGTERM", stop);
         process.on("SIGINT", stop);
   server:
-    image: ghcr.io/duskbotai/duskbot:v0.2.45@sha256:9608bb6628ec17f542022e06b4db00bf469081633f717d6de43a0934e4f4960f
+    image: ghcr.io/duskbotai/duskbot:v0.2.46@sha256:64294bf088d9ad8cd8c0a9daa37a364b9769e743b2972c40fa6a3703622d72f0
     user: "1000:1000"
     restart: on-failure
     stop_grace_period: 30s
@@ -216,7 +216,7 @@ services:
   # (over loopback, as the owner) and prints it to the app's log, with a new one before each
   # expires. Once a device is paired it prints nothing more, unless every device is removed.
   pairing:
-    image: ghcr.io/duskbotai/duskbot:v0.2.45@sha256:9608bb6628ec17f542022e06b4db00bf469081633f717d6de43a0934e4f4960f
+    image: ghcr.io/duskbotai/duskbot:v0.2.46@sha256:64294bf088d9ad8cd8c0a9daa37a364b9769e743b2972c40fa6a3703622d72f0
     network_mode: "service:server"
     user: "1000:1000"
     restart: on-failure
