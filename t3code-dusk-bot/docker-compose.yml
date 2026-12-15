@@ -5,9 +5,14 @@ services:
       # The edge runs in the server's network namespace, so the app is reached through it.
       APP_HOST: t3code-dusk-bot_server_1
       APP_PORT: 8080
-      # Umbrel's login stays in front of the app. Webhooks carry their own per-hook secrets and
-      # are called by other services, so they skip it.
-      PROXY_AUTH_WHITELIST: "/hooks/*"
+      # Umbrel's login stays in front of the web app's pages. Webhooks carry their own per-hook
+      # secrets and are called by other services, so they skip it. The phone app is a native
+      # client with no Umbrel login cookie: it checks /.well-known/duskbot/environment, redeems
+      # its pairing at /api/mobile/redeem and then calls /api/* with its own device session, so
+      # those skip Umbrel's login too. Dusk Bot guards them itself: requests through the edge
+      # count as remote and need a paired session, except the few public routes (health, the
+      # environment descriptor, pairing redemption), which a one-time code protects.
+      PROXY_AUTH_WHITELIST: "/hooks/*,/api/*,/.well-known/*"
   # Bridges host Docker access and bot-desktop viewer connections to the unprivileged server
   # (uid 1000). Runs in the host network namespace with no listening TCP ports—only two
   # 0600 Unix sockets owned by uid 1000—so the server can create sibling bot-desktop containers
