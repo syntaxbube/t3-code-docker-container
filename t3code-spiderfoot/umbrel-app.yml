@@ -1,0 +1,47 @@
+manifestVersion: 1
+id: t3code-spiderfoot
+category: networking
+name: SpiderFoot
+version: "4.4.10-umbrel.1"
+tagline: Automated OSINT on names, emails, usernames, domains and more
+icon: https://raw.githubusercontent.com/syntaxbube/t3-code-docker-container/main/assets/spiderfoot.svg
+description: >-
+  SpiderFoot automates open-source intelligence gathering. Give it a person's
+  name, an email address, a username, a phone number, a domain, an IP address
+  or a Bitcoin address, and its 200+ modules look for what is public about it
+  and feed each finding into the next: linked accounts, addresses, leaked
+  credentials, exposed services, mentions and more. Results show as tables
+  and an interactive graph and export as CSV, JSON or GEXF.
+
+
+  Start a scan with a target and a profile on the New Scan page. Type a name
+  or a username in double quotes, such as "John Smith", or the scan won't
+  treat it as one. Choose the
+  Passive profile when you want to avoid touching the target itself: the All
+  profile also probes it, for example with port scans. Many modules
+  need a free or paid API key, such as Shodan, Have I Been Pwned or
+  SecurityTrails, which you add under Settings. Modules without a key run
+  as they are.
+
+
+  This app runs spiderfoot-ng, a maintained fork of SpiderFoot, because
+  SpiderFoot itself publishes no image and its last release is from 2022. It is
+  a small community project, and its author notes that AI wrote part of it.
+  Modules send the target to the services they query, so the target (and your
+  Umbrel's IP address) is visible to them. Scans and settings, including API
+  keys, are stored in this app's data folder. Use it on targets you have a
+  right to look up.
+releaseNotes: >-
+  Initial release.
+developer: "Steve Micallef (SpiderFoot), sammothxc (spiderfoot-ng); packaged by syntaxbube"
+website: https://github.com/sammothxc/spiderfoot-ng
+dependencies: []
+repo: https://github.com/sammothxc/spiderfoot-ng
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8875
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

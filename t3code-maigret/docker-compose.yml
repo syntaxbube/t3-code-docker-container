@@ -1,0 +1,13 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-maigret_web_1
+      APP_PORT: 5000
+  web:
+    # Upstream tags its images by commit only (web-<commit>), so this is updated by hand.
+    image: soxoj/maigret:web-eb4a246@sha256:fa91c8ccd7ca21ff67f64dd80e6484bbec925ad65c519891bf3639b8c5a9899b
+    restart: on-failure
+    environment:
+      # Keeps the web UI's sessions (and its CSRF token) valid across restarts.
+      FLASK_SECRET_KEY: ${APP_SEED}

@@ -54,6 +54,8 @@
 | **Mem0** | Long-term memory for AI agents and apps, with a dashboard and a REST API. Mem0 publishes no current server images, so this store builds them from its release source. | 8871 |
 | **Hermes Agent** | AI agent by Nous Research with its own browser, terminal, memory and scheduled tasks, in the browser and in chat apps. Updates to new releases on its own. | 8872 |
 | **Capy Dock** | Makes your Umbrel a device that [Capy](https://capy.ai)'s hosted coding agents run threads on. Needs a Capy account. | 8873 |
+| [**Maigret**](#osint-maigret-and-spiderfoot) | Find a username's accounts on thousands of sites, or try the usernames a name could produce. Builds reports and a graph. | 8874 |
+| [**SpiderFoot**](#osint-maigret-and-spiderfoot) | Automated OSINT on names, emails, usernames, phone numbers, domains and IP addresses, with 200+ modules. Runs the maintained spiderfoot-ng fork. | 8875 |
 
 Each app's description on Umbrel explains its first sign-in and setup. Apps marked ⚠️ need more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel; privileged apps can read hardware and drives. PufferPanel, Pelican Panel and Minecraft Server Manager stop their game servers when the app stops. Kavita, Unmanic and GameVault read media from your Umbrel Downloads folder.
 
@@ -140,6 +142,15 @@ Packages [Minecraft Server Manager](https://github.com/anefzaoui/minecraft-serve
 - **Data** lives in `${APP_DATA_DIR}/data`: worlds, mods, backups, the panel database and `.secret-key`, the key that encrypts stored secrets. Back up the whole directory.
 - **Stopping** the app gracefully stops every server it runs, so they no longer use CPU or memory. Servers with **Start on panel boot** start again when the app starts; others stay stopped until you start them.
 - **Uninstalling** leaves the stopped server containers behind. Delete servers in the panel before uninstalling.
+
+## OSINT: Maigret and SpiderFoot
+
+Two web tools for looking up what is public about a person or an online identity. Open them from Umbrel; Umbrel's login protects both.
+
+- **[Maigret](https://github.com/soxoj/maigret)** (MIT) checks a username on thousands of sites and reads the profiles it finds. It checks the 500 most popular sites by default; *Full check* tries them all. For a name, enter its parts as separate usernames and turn on *Enable Username Permutations* in the settings; it then joins them in every order with `_`, `-`, `.` or nothing, such as `john.smith`, but not initials like `jsmith`. Reports download as HTML, PDF, CSV or JSON. Searches and reports are not saved: they are gone when the app restarts. Upstream tags its images by commit only, so the app is updated by hand and pins the `web-<commit>` image of a recent build.
+- **[SpiderFoot](https://github.com/sammothxc/spiderfoot-ng)** (MIT, spiderfoot-ng fork) scans a name or username (typed in double quotes), email address, phone number, domain, IP address or Bitcoin address with 200+ modules and shows the results as tables and a graph. Use the *Passive* profile to avoid touching the target; *All* also probes it. Many modules need an API key from the service they query, which you add in Settings. Scans and keys are stored in the app's `data` folder. SpiderFoot publishes no image and has had no release since 2022, so the app uses spiderfoot-ng, a small community fork that is [updated automatically](docs/development.md#other-apps-updates-and-image-checks) like the other apps. Its author says AI wrote part of it.
+
+Both make their requests from your Umbrel's internet connection, so the sites and services they query see its IP address, and SpiderFoot's modules send them the target. Neither searches by photo: reverse image search needs an index of the web, so it takes a hosted service such as Google Lens, TinEye or Yandex. Use these tools only on people and systems you have a right to look up.
 
 ## Development and contributing
 
