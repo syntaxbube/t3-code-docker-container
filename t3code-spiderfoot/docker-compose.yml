@@ -1,0 +1,15 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-spiderfoot_web_1
+      APP_PORT: 5001
+  web:
+    # spiderfoot-ng, the maintained fork of SpiderFoot: upstream SpiderFoot publishes no image and
+    # has had no release since 2022. The user is the image's own (1000:1000, matching Umbrel's).
+    image: ghcr.io/sammothxc/spiderfoot-ng:4.4.10@sha256:95d3974f211e04a207ccb506d313a09dce9907cd2c2f61ae5f30793fcb3ba5cc
+    user: "1000:1000"
+    restart: on-failure
+    volumes:
+      # Scan database, logs and cache (SPIDERFOOT_DATA in the image).
+      - ${APP_DATA_DIR}/data:/var/lib/spiderfoot

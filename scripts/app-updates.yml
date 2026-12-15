@@ -45,6 +45,7 @@ images:
   pufferpanel/pufferpanel: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   ghcr.io/analogj/scrutiny: {tags: 'v(?P<version>\d+\.\d+\.\d+)-omnibus'}
   ghcr.io/sillytavern/sillytavern: {tags: '(?P<version>\d+\.\d+\.\d+)'}
+  ghcr.io/sammothxc/spiderfoot-ng: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   josh5/unmanic: {tags: '(?P<version>\d+\.\d+\.\d+)'}
   pgvector/pgvector: {tags: '(?P<version>\d+\.\d+\.\d+)-pg17', same_major: true}
   postgres: {tags: '(?P<version>\d+\.\d+)-alpine', same_major: true}
@@ -71,6 +72,8 @@ apps:
   t3code-joplin-server: {primary: web}
   t3code-kavita: {primary: web}
   t3code-linkding: {primary: web}
+  t3code-maigret:
+    skip: the image is only tagged by commit, so new releases can't be matched to versions
   t3code-mem0: {primary: server}
   t3code-minecraft-server-manager: {primary: panel}
   t3code-pairdrop: {primary: web}
@@ -84,6 +87,7 @@ apps:
   t3code-pufferpanel: {primary: panel}
   t3code-scrutiny: {primary: web}
   t3code-sillytavern: {primary: web}
+  t3code-spiderfoot: {primary: web}
   t3code-unmanic: {primary: web}
   t3code-valheim:
     skip: the image is only tagged by commit, so new releases can't be matched to versions

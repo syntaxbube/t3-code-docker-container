@@ -1,0 +1,45 @@
+manifestVersion: 1
+id: t3code-maigret
+category: social
+name: Maigret
+# Upstream publishes images tagged by commit only; this is the web image built from the
+# 0.6.7 line (the release itself has no image).
+version: "0.6.7-umbrel.1"
+tagline: Find a username's accounts on thousands of sites
+icon: https://raw.githubusercontent.com/syntaxbube/t3-code-docker-container/main/assets/maigret.svg
+description: >-
+  Maigret searches for the accounts that belong to a username on thousands of
+  websites, social networks, forums and games, and builds a profile from what
+  the pages show, such as names, linked accounts and locations.
+  Results stream in live, and each search can be downloaded as an HTML, PDF,
+  CSV or JSON report, or as a relationship graph. A fast check covers the 500
+  most popular sites; choose Full check to try all of them.
+
+
+  To search by a person's name, enter the name's parts as separate usernames
+  (for example john and smith) and turn on Enable Username Permutations in
+  the settings. Maigret then tries them joined in every order with no
+  separator, an underscore, a hyphen or a dot, such as john.smith and
+  smith_john. It does not try initials like jsmith, so add those as usernames
+  yourself. More names mean far more combinations, so keep it to a few.
+
+
+  Every search is made from your Umbrel's own internet connection, so the sites
+  see your IP address. Searches and reports are kept in memory and in the
+  container only: they are gone when the app restarts. Maigret finds accounts
+  that use the username, not proof that they belong to one person, so check
+  matches by hand. Use it on people you have a right to look up.
+releaseNotes: >-
+  Initial release.
+developer: "soxoj (upstream); packaged by syntaxbube"
+website: https://github.com/soxoj/maigret
+dependencies: []
+repo: https://github.com/soxoj/maigret
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8874
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container
