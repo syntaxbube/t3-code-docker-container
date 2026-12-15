@@ -9,6 +9,16 @@ services:
     # Umbrel's data folders belong to UID 1000; the image's app files are writable by group www-data (82).
     user: "1000:82"
     restart: on-failure
+    # Upstream's check, with more time to start: the first start runs ~260 database migrations, which
+    # took 3.5 minutes on a Raspberry Pi 5 and outlasted upstream's grace period, failing the install.
+    # Checks every 5 s while starting, so setup begins as soon as the panel is up.
+    healthcheck:
+      test: ["CMD-SHELL", "/bin/ash /healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20m
+      start_interval: 5s
     environment: &panel-env
       APP_URL: http://${DEVICE_DOMAIN_NAME}:8868
       APP_ENV: production

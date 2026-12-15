@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-pelican-panel
 category: media
 name: Pelican Panel
-version: "1.0.0-rc.4-umbrel.1"
+version: "1.0.0-rc.4-umbrel.2"
 tagline: Host Minecraft, Terraria, Valheim and other game servers from one panel
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/pelican-panel.svg
 description: >-
@@ -31,7 +31,8 @@ description: >-
   Umbrel; only give admin accounts to people you trust. Stopping the app stops
   its game servers. Delete servers in the panel before uninstalling this app.
 releaseNotes: >-
-  Initial release.
+  Fixes installs failing on slower devices such as a Raspberry Pi 5: the panel now gets
+  enough time to set up its database on first start.
 developer: "Pelican (upstream); packaged by syntaxbube"
 website: https://pelican.dev
 dependencies: []
