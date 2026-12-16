@@ -8,7 +8,7 @@ services:
   # distro Chromium. Every image already has Playwright's full Chromium, FFmpeg, ripgrep, Node.js,
   # Git and the Docker CLI. Nothing of the desktop runs until an agent opens a screen.
   server:
-    image: nousresearch/hermes-agent:v1.0.4-desktop@sha256:f11ad11ef2c60bf318797b616ecdde689afb816d5a4abdd86dd8f3cef4339c0a
+    image: nousresearch/hermes-agent:v1.0.5-desktop@sha256:7cbee4c818e7e8d1eb9a71c2aab9e0e2b96f66d9527987e086e2b95701532162
     # No `user:` and no `init:`. The image's entrypoint is s6-overlay's /init, which must be PID 1
     # and start as root: it gives the data folder to the hermes user (remapped to HERMES_UID/GID),
     # then runs the gateway and every tool as that user, and reaps the browsers' exited processes.
