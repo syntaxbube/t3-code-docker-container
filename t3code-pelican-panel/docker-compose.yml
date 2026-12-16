@@ -5,7 +5,7 @@ services:
       APP_HOST: t3code-pelican-panel_panel_1
       APP_PORT: 80
   panel:
-    image: &panel-image ghcr.io/pelican/panel:v1.0.0-rc.4@sha256:d29ba122d848b677785bf420da24c63eb7cf345faed8bd5f56e2769b7807d936
+    image: &panel-image ghcr.io/pelican/panel:v1.0.0@sha256:cda1dd6fd0382b7711d0c1ded756ee68575353254718804c9b289a0ab391971d
     # Umbrel's data folders belong to UID 1000; the image's app files are writable by group www-data (82).
     user: "1000:82"
     restart: on-failure
@@ -196,7 +196,7 @@ services:
         PHP
         exec php /tmp/setup.php
   wings:
-    image: ghcr.io/pelican/wings:v1.0.0-rc.4@sha256:f3b76eb36567e276aa551264938e62e36ce754fba884cd08271b272711d442fc
+    image: ghcr.io/pelican/wings:v1.0.0@sha256:1e1fe92f8c2b2489b4eed0cb34f22cff7b16c4783bf50c367a28ab8d149aabd5
     restart: on-failure
     # Stopping the app stops Wings before the shutdown service, so Wings doesn't restart the servers
     # it sees stopping. Servers that were running start again with the app.
