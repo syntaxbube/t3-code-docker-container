@@ -171,7 +171,10 @@ class ConfigCoverageTests(unittest.TestCase):
             primary_rule = CONFIG['images'][updater.image_name(images[settings['primary']])]
             primary_version = updater.tag_version(primary_rule, updater.image_tag(images[settings['primary']]))
             self.assertTrue(str(manifest['version']).startswith(primary_version + '-umbrel.'), app)
+            compose = (ROOT / app / 'docker-compose.yml').read_text()
             for service, ref in images.items():
+                # apply() rewrites literal image lines, so YAML anchors and aliases can't be updated.
+                self.assertIn(f'image: {ref}\n', compose, f'{app}/{service}')
                 rule = CONFIG['images'].get(updater.image_name(ref))
                 self.assertIsNotNone(rule, f'{app}/{service}')
                 self.assertIsNotNone(updater.tag_version(rule, updater.image_tag(ref)), f'{app}/{service}: {ref}')
