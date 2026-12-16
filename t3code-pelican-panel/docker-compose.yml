@@ -5,7 +5,7 @@ services:
       APP_HOST: t3code-pelican-panel_panel_1
       APP_PORT: 80
   panel:
-    image: &panel-image ghcr.io/pelican/panel:v1.0.0@sha256:cda1dd6fd0382b7711d0c1ded756ee68575353254718804c9b289a0ab391971d
+    image: ghcr.io/pelican/panel:v1.0.0@sha256:cda1dd6fd0382b7711d0c1ded756ee68575353254718804c9b289a0ab391971d
     # Umbrel's data folders belong to UID 1000; the image's app files are writable by group www-data (82).
     user: "1000:82"
     restart: on-failure
@@ -86,7 +86,7 @@ services:
   # Umbrel with game ports, imports the game eggs, and writes Wings' config. Runs on every start, and
   # only creates what is missing.
   setup:
-    image: *panel-image
+    image: ghcr.io/pelican/panel:v1.0.0@sha256:cda1dd6fd0382b7711d0c1ded756ee68575353254718804c9b289a0ab391971d
     user: "1000:82"
     restart: on-failure
     depends_on:
