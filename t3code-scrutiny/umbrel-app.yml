@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-scrutiny
 category: files
 name: Scrutiny
-version: "0.10.0-umbrel.1"
+version: "0.11.0-umbrel.1"
 tagline: Watch your drives' health and get warned before they fail
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/scrutiny.svg
 description: >-
@@ -14,7 +14,7 @@ description: >-
   Scrutiny needs privileged access to read drive data. Drives are scanned on
   start and then once a day.
 releaseNotes: >-
-  Initial release.
+  Updated Scrutiny to 0.11.0.
 developer: "AnalogJ (upstream); packaged by syntaxbube"
 website: https://github.com/AnalogJ/scrutiny
 dependencies: []
