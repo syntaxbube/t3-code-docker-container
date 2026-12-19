@@ -1,7 +1,7 @@
 <h1 align="center">syntaxbube's App Store</h1>
 
 <p align="center">
-  An Umbrel community app store. Each app is packaged for AMD64 and ARM64, keeps its data in Umbrel's persistent storage, and pins its image by digest.
+  Umbrel community app store for AI agents, game servers, dashboards, media and OSINT tools.
 </p>
 
 <p align="center">
@@ -57,7 +57,7 @@
 | [**Maigret**](#osint-maigret-and-spiderfoot) | Find a username's accounts on thousands of sites, or try the usernames a name could produce. Builds reports and a graph. | 8874 |
 | [**SpiderFoot**](#osint-maigret-and-spiderfoot) | Automated OSINT on names, emails, usernames, phone numbers, domains and IP addresses, with 200+ modules. Runs the maintained spiderfoot-ng fork. | 8875 |
 
-Each app's description on Umbrel explains its first sign-in and setup. Apps marked ⚠️ need more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel; privileged apps can read hardware and drives. PufferPanel, Pelican Panel and Minecraft Server Manager stop their game servers when the app stops. Kavita, Unmanic and GameVault read media from your Umbrel Downloads folder.
+Every image is pinned by digest. Each app's description on Umbrel explains its first sign-in and setup. Apps marked ⚠️ need more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel; privileged apps can read hardware and drives. PufferPanel, Pelican Panel and Minecraft Server Manager stop their game servers when the app stops. Kavita, Unmanic and GameVault read media from your Umbrel Downloads folder.
 
 ## T3 Code
 
