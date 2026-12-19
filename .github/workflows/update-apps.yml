@@ -3,6 +3,8 @@ name: Update apps
 # Each app with an update gets its own pull request with the new tags pinned by digest, a bumped
 # package version, and the App images checks run against the new images. Only apps marked
 # auto_merge in scripts/app-updates.yml merge themselves, and only when every check passed.
+# The pull requests need the UPDATE_APPS_TOKEN secret for their own checks to start without
+# approval: GitHub holds the runs of pull requests opened with the built-in GITHUB_TOKEN.
 on:
   schedule:
     - cron: '41 4 * * *'
@@ -47,6 +49,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          # The push step signs in itself, so no token is on disk while upstream images run.
+          persist-credentials: false
       - run: pip install --quiet PyYAML zstandard
       - name: Pin the new images and bump the package version
         id: apply
@@ -80,6 +84,9 @@ jobs:
           TITLE: ${{ steps.apply.outputs.title }}
           MARKER: ${{ steps.apply.outputs.marker }}
           CHECKS: ${{ steps.checks.outcome }}
+          # Only this step gets the personal token; it pushes, opens and merges the pull request.
+          GH_TOKEN: ${{ secrets.UPDATE_APPS_TOKEN || github.token }}
+          HAS_TOKEN: ${{ secrets.UPDATE_APPS_TOKEN != '' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           BRANCH="update-apps/$APP"
@@ -97,9 +104,12 @@ jobs:
             echo
             cat /tmp/report.md 2>/dev/null || echo "The checks did not produce a report; see the workflow run."
             echo
-            echo "Pull requests opened by GitHub Actions don't start other workflows. To re-run the checks"
-            echo "here, run the App images workflow for \`$APP\`, or close and reopen this pull request."
-            echo
+            if [ "$HAS_TOKEN" != true ]; then
+              echo "GitHub holds this pull request's own checks until a maintainer selects **Approve workflows"
+              echo "to run**. Set the \`UPDATE_APPS_TOKEN\` secret to start them automatically"
+              echo "(see docs/development.md)."
+              echo
+            fi
             echo "$MARKER"
           } > /tmp/body.md
           git config user.name 'github-actions[bot]'
@@ -107,6 +117,10 @@ jobs:
           git checkout -b "$BRANCH"
           git add "$APP"
           git commit -m "$TITLE"
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::warning::Secret UPDATE_APPS_TOKEN is not set, so this pull request's checks wait for approval."
+          fi
+          gh auth setup-git
           git push --force origin "$BRANCH"
           number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -z "$number" ]; then
