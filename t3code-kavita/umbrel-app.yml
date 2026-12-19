@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-kavita
 category: media
 name: Kavita
-version: "0.9.1-umbrel.1"
+version: "0.9.2.0-umbrel.1"
 tagline: A fast reader for manga, comics and ebooks
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/kavita.svg
 description: >-
@@ -14,7 +14,7 @@ description: >-
   Open the app and create the admin account. Add libraries from the downloads
   folder, which is your Downloads folder in the Umbrel Files app.
 releaseNotes: >-
-  Initial release.
+  Updated Kavita to 0.9.2.0.
 developer: "Kareadita (upstream); packaged by syntaxbube"
 website: https://www.kavitareader.com
 dependencies: []
