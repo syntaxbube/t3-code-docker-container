@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: ai
 name: Dusk Bot
-version: "0.2.48-umbrel.1"
+version: "0.2.49-umbrel.1"
 tagline: A team of AI bots with their own memory, browser and routines
 icon: https://raw.githubusercontent.com/DuskBotAI/duskbot/v0.2.38/public/app-icon-512.png
 requiresHttps: true
@@ -41,7 +41,7 @@ description: >-
   browser before saving them to the vault, which needs an HTTPS page. Umbrel
   opens the app over HTTPS, also at your Umbrel's IP address.
 releaseNotes: >-
-  Updated Dusk Bot to 0.2.48.
+  Updated Dusk Bot to 0.2.49.
 developer: "dusk bot (upstream); packaged by syntaxbube"
 website: https://dusk.bot
 dependencies: []
