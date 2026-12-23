@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-dashdot
 category: networking
 name: Dashdot
-version: "7.0.0-umbrel.1"
+version: "8.0.0-umbrel.1"
 tagline: A sleek live dashboard for your Umbrel's hardware
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/png/dashdot.png
 description: >-
@@ -14,7 +14,7 @@ description: >-
   Dashdot needs privileged access and a read-only view of the host file system to
   read hardware information. It does not change anything on your Umbrel.
 releaseNotes: >-
-  Updated Dashdot to 7.0.0.
+  Updated Dashdot to 8.0.0.
 developer: "MauriceNino (upstream); packaged by syntaxbube"
 website: https://getdashdot.com
 dependencies: []
