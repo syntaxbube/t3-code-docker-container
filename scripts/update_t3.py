@@ -5,10 +5,15 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 import urllib.request
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import release_notes  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = 'syntaxbube/t3-code-docker-container'
+UPSTREAM_REPO = 'pingdotgg/t3code'
 
 
 def new_version(release, current):
@@ -54,10 +59,19 @@ def fetch(url):
         return response.read().decode()
 
 
+def build_release_notes(version, releases):
+    return release_notes.format_release_notes(
+        'T3 Code',
+        version,
+        releases,
+        extra_lines=['Codex and Claude Code versions are unchanged.'],
+    )
+
+
 def prepare(directory):
     source = (ROOT / 'Dockerfile').read_text()
     current = re.search(r'^ARG T3_VERSION=(\d+\.\d+\.\d+)$', source, re.M)[1]
-    release = json.loads(fetch('https://api.github.com/repos/pingdotgg/t3code/releases/latest'))
+    release = json.loads(fetch(f'https://api.github.com/repos/{UPSTREAM_REPO}/releases/latest'))
     version = new_version(release, current)
     if not version:
         print(f'No newer stable release (current: {current}).')
@@ -65,12 +79,15 @@ def prepare(directory):
     expected = {'SHA256SUMS', f't3-{version}-linux-x64.tar.gz', f't3-{version}-linux-arm64.tar.gz'}
     if not expected <= {asset['name'] for asset in release['assets']}:
         raise ValueError('Stable release is missing required Linux archives or SHA256SUMS')
-    checksums = parse_checksums(fetch(f'https://github.com/pingdotgg/t3code/releases/download/v{version}/SHA256SUMS'), version)
+    checksums = parse_checksums(fetch(f'https://github.com/{UPSTREAM_REPO}/releases/download/v{version}/SHA256SUMS'), version)
+    releases = release_notes.fetch_releases(UPSTREAM_REPO, version, old_version=current) or [release]
+    notes_text = build_release_notes(version, releases)
     directory.mkdir(parents=True, exist_ok=True)
     (directory / 'Dockerfile').write_text(update_dockerfile(source, version, checksums))
     (directory / 'release.json').write_text(json.dumps({
         'version': version, 'package_version': version + '-umbrel.1',
         'previous_dockerfile_sha256': hashlib.sha256(source.encode()).hexdigest(),
+        'release_notes': notes_text,
     }))
     print(f'Prepared T3 Code {version} with checksums for both architectures.')
     return version
@@ -87,8 +104,16 @@ def promote(directory, digest, root=ROOT):
     app_path = root / 't3code-t3-code/umbrel-app.yml'
     compose_path = root / 't3code-t3-code/docker-compose.yml'
     readme_path = root / 'README.md'
+    notes_text = metadata.get('release_notes') or (
+        f'Updated T3 Code to stable release {version}. Both Linux architectures passed '
+        'container smoke tests before publication. Codex and Claude versions are unchanged.'
+    )
     app = replace_once(r'^version: .*$', lambda _: f'version: "{package}"', app_path.read_text())
-    app = replace_once(r'^releaseNotes: >-\n[\s\S]*?(?=^developer:)', lambda _: f'releaseNotes: >-\n  Updated T3 Code to stable release {version}. Both Linux architectures passed\n  container smoke tests before publication. Codex and Claude versions are unchanged.\n', app)
+    app = replace_once(
+        r'^releaseNotes: [>|]-?\n[\s\S]*?(?=^developer:)',
+        lambda _: release_notes.yaml_block(notes_text),
+        app,
+    )
     compose = replace_once(r'^    image: ghcr\.io/[^\s]+$', lambda _: f'    image: ghcr.io/{REPO}:{package}@{digest}', compose_path.read_text())
     readme = replace_once(r'Pinned tools: T3 Code \*\*[\d.]+\*\*', lambda _: f'Pinned tools: T3 Code **{version}**', readme_path.read_text())
     # Render and validate every replacement before changing tracked files.

@@ -18,8 +18,15 @@ description: >-
 
   Umbrel's login protects the app. Characters, chats and settings are stored
   in this app's data and survive updates.
-releaseNotes: >-
-  Updated SillyTavern to 1.20.1.
+releaseNotes: |-
+  Fixes an error that stopped the update to 1.20.0 on some systems. There are no other changes since 1.20.0.
+
+  Bug Fixes:
+  - Fixed updates stopping with unable to create symlink .claude/skills: Permission denied.
+
+  If your update already stopped with this error, run these commands in the SillyTavern folder. Use staging instead of release if you are on that branch. Your chats, characters and settings are kept. Changes you made to SillyTavern's own files are lost.
+
+  Full release notes: https://github.com/SillyTavern/SillyTavern/releases/tag/1.20.1
 developer: "SillyTavern (upstream); packaged by syntaxbube"
 website: https://sillytavern.app
 dependencies: []

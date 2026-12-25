@@ -14,8 +14,21 @@ description: >-
   Configure it with the YAML files in this app's data folder (services.yaml,
   widgets.yaml, bookmarks.yaml and settings.yaml). Homepage reloads them
   automatically. See gethomepage.dev for examples.
-releaseNotes: >-
-  Updated Homepage to 2.11.0.
+releaseNotes: |-
+  Features / Enhancements:
+  - Enhancement: support Bookorbit v3.13.0 breaking changes
+  - Enhancement: handle omada controller 6.4 breaking changes
+
+  Fixes:
+  - Fix: TrueNAS websocket widget crashes Homepage when host is unreachable
+  - Chore/fix: remove gameToken from gamedig config
+  - Fix: handle null episode or season numbers in tracearr widget
+  - Chore/fix: drop sabnzbd widget trailing slash
+
+  Translations:
+  - New Crowdin translations by GitHub Action
+
+  Full release notes: https://github.com/gethomepage/homepage/releases/tag/v2.11.0
 developer: "gethomepage (upstream); packaged by syntaxbube"
 website: https://gethomepage.dev
 dependencies: []

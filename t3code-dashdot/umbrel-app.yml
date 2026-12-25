@@ -13,8 +13,21 @@ description: >-
 
   Dashdot needs privileged access and a read-only view of the host file system to
   read hardware information. It does not change anything on your Umbrel.
-releaseNotes: >-
-  Updated Dashdot to 8.0.0.
+releaseNotes: |-
+  Breaking Changes:
+  - Upgrade systeminformation to 6 and read the host's mounts directly
+
+  systeminformation 6 changes how storage information is detected. It reads the file systems from /proc/mounts and statfs instead of df, and lists btrfs and ZFS pools as block devices as well. Only mdadm devices (md*) are still treated as RAIDs.
+
+  We are not sure how the storage information behaves in every setup after this change, but it did change, and some things may have broken (listed drives, usage, RAIDs). If the storage widget looks wrong after updating, check the storage report in the log on startup and open an issue with it.
+
+  - Allow any mount listed by df in storage mounts
+
+  storage.devices[].mounts entries are now matched literally against the mounts shown in the storage report on startup. The /mnt/host prefix is no longer stripped.
+
+  - Default setup (privileged with pid: host): no change, use the paths on the host (e.g. /mnt/data).
+
+  Full release notes: https://github.com/MauriceNino/dashdot/releases/tag/v8.0.0
 developer: "MauriceNino (upstream); packaged by syntaxbube"
 website: https://getdashdot.com
 dependencies: []

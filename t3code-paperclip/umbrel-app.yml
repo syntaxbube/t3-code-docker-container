@@ -36,8 +36,10 @@ description: >-
 
 
   Requires umbrelOS 2.0 or later, because Paperclip's setup needs HTTPS.
-releaseNotes: >-
-  Updated Paperclip to 2026.1221.0.
+releaseNotes: |-
+  Paperclip v2026.1221.0 carries 292 commits on top of v2026.1214.0. Companies get hard execution guardrails: a cap on attempted runs, an Emergency STOP that verifies everything actually stopped, and a subscription-only AI billing policy. Tags and key-value labels merge into one color-coded Labels control, question cards accept a written answer and screenshots on every choice, and ten more native connectors join the catalog, among them HubSpot, Figma, Dropbox, Trello, Attio, and Canva. Speko voice calls leave the experimental list. Underneath, the Mine inbox, task detail, sidebar badges, and dashboard do less database work per request.
+
+  Full release notes: https://github.com/paperclipai/paperclip/releases/tag/v2026.1221.0
 developer: "Paperclip Labs, Inc. (upstream); packaged by syntaxbube"
 website: https://paperclip.ing/
 dependencies: []

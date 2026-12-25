@@ -16,8 +16,31 @@ description: >-
   mounted Docker socket, so access to this container is root-equivalent on your
   Umbrel and also reveals every container's configuration, including secrets in
   environment variables. Only share your Umbrel login with people you trust.
-releaseNotes: >-
-  Updated Dozzle to 11.6.6.
+releaseNotes: |-
+  Features:
+  - search: Look up published ports with : in the palette
+
+  Bug Fixes:
+  - Update a container once at a time
+  - Keep the digits of large numbers in alerts and MCP search
+  - auth: Keep swarm users signed in on every node
+  - auth: Derive the swarm session secret with HKDF
+  - auth: Log out of OIDC without a confirmation on every swarm node
+  - cloud: Finish linking on any swarm node
+  - cloud: Find chat history from every swarm node
+  - cloud: Don't change the log streaming setting while it is read
+  - containers: Skip negated matchers in Traefik URL suggestions
+  - k8s: Make Cloud, alerts and log streams work on Kubernetes
+  - k8s: Test pod logs on a real cluster, and keep the cluster's id when a node is replaced
+  - logs: Read the severity of MongoDB's JSON logs
+  - logs: Read nginx's emerg and alert levels as fatal
+  - logs: Read the level of Laravel and Symfony log lines
+  - mcp: Accept a sign-in code on any swarm node
+  - search: Reach objects inside arrays when searching structured logs
+  - search: Find numbers of seven digits and more in JSON logs
+  - search: Validate the find pattern against RE2, not JavaScript
+
+  Full release notes: https://github.com/amir20/dozzle/releases/tag/v11.6.6
 developer: "Amir Raminfar (upstream); packaged by syntaxbube"
 website: https://dozzle.dev
 dependencies: []

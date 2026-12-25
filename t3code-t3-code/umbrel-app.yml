@@ -33,9 +33,19 @@ description: >-
 
   This community package is independently maintained and is not an official
   T3 Tools or Umbrel release.
-releaseNotes: >-
-  Updated T3 Code to stable release 0.1.17. Both Linux architectures passed
-  container smoke tests before publication. Codex and Claude versions are unchanged.
+releaseNotes: |-
+  - Voice notes. Record audio in the composer for supported models to hear directly.
+  - Terminal browser links. Open pages launched by terminal commands in the thread’s Browser, including on remote machines.
+  - GitHub account selection. Choose GitHub accounts by owner or repository for T3 Code and agent commands.
+  - Broadcast mode (beta). Mask sensitive information while sharing your screen.
+  - Pasted API keys. Review multiple detected API keys as chips and secure them together before sending.
+  - Move No project threads. Continue a No project thread and its files on another machine.
+  - Fork from the composer. Use /fork to start a thread from the last completed agent reply.
+
+  Plus 2285 more bug fixes and performance improvements.
+
+  Codex and Claude Code versions are unchanged.
+  Full release notes: https://github.com/pingdotgg/t3code/releases/tag/v0.1.17
 developer: "T3 Tools Inc. (upstream); packaged by syntaxbube"
 website: https://t3.codes
 dependencies: []

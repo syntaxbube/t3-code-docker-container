@@ -40,8 +40,25 @@ description: >-
   Requires umbrelOS 2.0 or later: Dusk Bot encrypts passwords and keys in your
   browser before saving them to the vault, which needs an HTTPS page. Umbrel
   opens the app over HTTPS, also at your Umbrel's IP address.
-releaseNotes: >-
-  Updated Dusk Bot to 0.2.49.
+releaseNotes: |-
+  Paused clouds that say so, steadier browser sign-ins, and fixes
+
+  - A dusk cloud whose plan ended says it is paused and shows the date your bots and chats are kept until. Before, the app could say it can't reach it.
+  - The bots' browser keeps you signed in to sites after it restarts.
+  - A human check on a page no longer reloads it and empties a form the bot had filled in.
+  - Voice hears languages other than English correctly with Cartesia and Fish Audio.
+  - Quiet routine replies stay out of the starred chat and send no notification.
+  - A "Waiting for you" status clears once the question is answered.
+  - Antigravity stays signed in after its CLI updates.
+
+  Desktop app:
+  - A paused dusk cloud keeps its place in the desktop's list and opens by itself once its plan is back.
+  - A waking dusk cloud says it is waking until it answers, and a message you send meanwhile waits and sends itself.
+  - Short connection drops no longer flicker through the desktop app.
+  - Fixed dusk bot not starting on some Windows PCs, and console windows flashing on Windows.
+  - Quitting with VPS Link set up no longer freezes the app.
+
+  Full release notes: https://github.com/DuskBotAI/duskbot/releases/tag/v0.2.49
 developer: "dusk bot (upstream); packaged by syntaxbube"
 website: https://dusk.bot
 dependencies: []

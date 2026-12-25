@@ -13,8 +13,18 @@ description: >-
 
   Scrutiny needs privileged access to read drive data. Drives are scanned on
   start and then once a day.
-releaseNotes: >-
-  Updated Scrutiny to 0.11.0.
+releaseNotes: |-
+  - Prefer latest to nightly in example This brings the compose file more in line with README.md's CLI example
+  - feat(frontend): mark override-passed attributes as PASSED*
+  - fix(database): escape wwn in m20260216155600 flux query
+  - docs: TrueNAS SCALE collector install (single cron job, survives updates) On SCALE, updates replace the system disk, so a collector installed under /usr/local disappears. The guide sets it up as one TrueNAS cron job plus a small dataset: the command installs and repairs itself (pinned SHA-256), rewrites the config, rotates the log and collects. Setup via the web UI or API, no SSH. SUPPORTED_NAS_OS.md: split the TrueNAS entry into CORE and SCALE.
+  - feat(frontend): show attribute override status
+  - feat(backend): grade SMART attributes with per-device overrides
+  - feat(config): add per-device SMART attribute overrides
+  - fix(config): reject a scrutiny_uuid listed twice under devices - #1148
+  - fix(dashboard): handle invalid temperature durations and failed reloads
+
+  Full release notes: https://github.com/AnalogJ/scrutiny/releases/tag/v0.11.0
 developer: "AnalogJ (upstream); packaged by syntaxbube"
 website: https://github.com/AnalogJ/scrutiny
 dependencies: []

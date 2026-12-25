@@ -14,6 +14,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import registry  # noqa: E402
+import release_notes  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = Path(__file__).resolve().parent / 'app-updates.yml'
@@ -107,14 +108,22 @@ def replace_manifest(text, version, notes):
     text, count = re.subn(r'^version: "[^"]+"$', f'version: "{version}"', text, flags=re.M)
     if count != 1:
         raise ValueError('expected exactly one version line')
-    block = 'releaseNotes: >-\n' + ''.join(f'  {line}\n' for line in notes)
+    notes_text = '\n'.join(notes) if isinstance(notes, list) else notes
+    block = release_notes.yaml_block(notes_text)
     text, count = re.subn(r'^releaseNotes:.*?(?=^\S)', lambda _: block, text, flags=re.M | re.S)
     if count != 1:
         raise ValueError('expected exactly one releaseNotes block')
     return text
 
 
-def apply(app, config, list_tags=registry.list_tags, resolve=registry.manifest, root=ROOT):
+def apply(
+    app,
+    config,
+    list_tags=registry.list_tags,
+    resolve=registry.manifest,
+    fetch_releases=release_notes.fetch_releases,
+    root=ROOT,
+):
     """Re-pin the app's images to their newest tags by digest; returns a markdown summary."""
     settings = config['apps'][app]
     updates = find_updates(app, config, list_tags, root)
@@ -129,7 +138,7 @@ def apply(app, config, list_tags=registry.list_tags, resolve=registry.manifest, 
             raise ValueError(f'{app}/{service}: image line not found {expected} time(s)')
     manifest = yaml.safe_load(manifest_text)
     resolved = {}
-    primary_version, lines = None, []
+    old_primary_version, primary_version, lines = None, None, []
     for service, old_ref, new_tag in updates:
         if old_ref not in resolved:
             reg, repo, _, _ = registry.parse_ref(old_ref)
@@ -137,23 +146,32 @@ def apply(app, config, list_tags=registry.list_tags, resolve=registry.manifest, 
             resolved[old_ref] = f'{image_name(old_ref)}:{new_tag}@{digest}'
         rule = config['images'][image_name(old_ref)]
         if service == settings['primary']:
+            old_primary_version = tag_version(rule, image_tag(old_ref))
             primary_version = tag_version(rule, new_tag)
         lines.append((service, image_name(old_ref), image_tag(old_ref), new_tag))
     for old_ref, new_ref in resolved.items():
         compose = compose.replace(f'image: {old_ref}\n', f'image: {new_ref}\n')
     version = bump_version(str(manifest['version']), primary_version)
-    if primary_version:
-        notes = [f'Updated {manifest["name"]} to {primary_version}.']
-    else:
-        notes = [f'Updated the bundled images of {manifest["name"]}.']
     primary_image = next((name for service, name, _, _ in lines if service == settings['primary']), None)
     seen_notes = {primary_image}
+    bundled_updates = []
     for _, name, old, new in lines:
         if name not in seen_notes:
             seen_notes.add(name)
-            notes.append(f'{name} {old} to {new}.')
+            bundled_updates.append((name, old, new))
+    if primary_version:
+        repo_slug = release_notes.github_repo(manifest.get('repo'))
+        releases = fetch_releases(repo_slug, primary_version, old_primary_version) if repo_slug else []
+        extra = [f'Also updated {name} from {old} to {new}.' for name, old, new in bundled_updates]
+        notes_text = release_notes.format_release_notes(
+            manifest['name'], primary_version, releases, extra_lines=extra
+        )
+    else:
+        note_lines = [f'Updated the bundled images of {manifest["name"]}.']
+        note_lines.extend(f'- {name}: {old} to {new}' for name, old, new in bundled_updates)
+        notes_text = '\n'.join(note_lines)
     compose_path.write_text(compose)
-    manifest_path.write_text(replace_manifest(manifest_text, version, notes))
+    manifest_path.write_text(replace_manifest(manifest_text, version, notes_text))
     table = '\n'.join(f'| `{service}` | `{name}` | `{old}` | `{new}` |' for service, name, old, new in lines)
     return {
         # Identifies this exact update; a declined pull request is matched by it, not by the title,
@@ -161,7 +179,10 @@ def apply(app, config, list_tags=registry.list_tags, resolve=registry.manifest, 
         'key': ' '.join(sorted({f'{name}:{new}' for _, name, _, new in lines})),
         'app': app, 'name': manifest['name'], 'version': version,
         'title': f'Update {manifest["name"]} to {version}',
-        'body': f'| Service | Image | From | To |\n| --- | --- | --- | --- |\n{table}\n',
+        'body': (
+            f'| Service | Image | From | To |\n| --- | --- | --- | --- |\n{table}\n\n'
+            f'## Release notes\n\n{notes_text}\n'
+        ),
     }
 
 

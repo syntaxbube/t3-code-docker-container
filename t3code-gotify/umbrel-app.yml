@@ -14,8 +14,35 @@ description: >-
   Sign in with the username and password shown in this app's details on Umbrel.
   Gotify uses its own login, so Umbrel's login is not added in front of it and
   apps and phones can connect directly.
-releaseNotes: >-
-  Updated Gotify to 3.2.0.
+releaseNotes: |-
+  Notable features:
+
+  - Add MCP endpoint for sending messages. See MCP Docs
+  - Add CLI commands for account recovery. See User CLI Docs
+  - Render message action buttons from the client::action extra in the UI
+  - Limit the request body size. See GOTIFY_SERVER_MAX_BODY_BYTES
+
+  Security fixes:
+
+  - Fix crash when providing an invalid application sortKey
+  - Don't return application/client tokens in update endpoints
+  - Require confirmation when elevating non-session clients via OIDC
+  - Don't recreate clients/applications deleted during a concurrent update
+
+  Miscellaneous changes:
+
+  - Fix overflow for large session elevation durations
+  - Match allowed origin regexes fully instead of partially
+  - Update swagger-ui on /docs and add SRI hashes
+  - Clean up application images when an upload fails
+  - Fix file handle leak on application image upload
+  - Fix duplicate delete request when leaving the UI with pending message deletes
+  - Fix lost messages in the UI when receiving messages while older ones are loading
+  - Pin GitHub actions and reduce CI permissions
+  - Fix typos in documentation
+  - Update dependencies
+
+  Full release notes: https://github.com/gotify/server/releases/tag/v3.2.0
 developer: "Gotify (upstream); packaged by syntaxbube"
 website: https://gotify.net
 dependencies: []

@@ -15,6 +15,7 @@ on:
       - 'scripts/docker_push.sh'
       - 'scripts/validate.py'
       - 'scripts/update_t3.py'
+      - 'scripts/release_notes.py'
       - 'tests/**'
       - '.github/workflows/image.yml'
   pull_request:
@@ -30,6 +31,7 @@ on:
       - 'scripts/docker_push.sh'
       - 'scripts/validate.py'
       - 'scripts/update_t3.py'
+      - 'scripts/release_notes.py'
       - 'tests/**'
       - '.github/workflows/image.yml'
   workflow_dispatch:
