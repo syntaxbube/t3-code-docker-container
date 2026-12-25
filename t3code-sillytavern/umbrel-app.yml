@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-sillytavern
 category: ai
 name: SillyTavern
-version: "1.19.1-umbrel.1"
+version: "1.20.1-umbrel.1"
 tagline: Chat and roleplay with AI characters using local or cloud models
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/png/sillytavern.png
 description: >-
@@ -19,7 +19,7 @@ description: >-
   Umbrel's login protects the app. Characters, chats and settings are stored
   in this app's data and survive updates.
 releaseNotes: >-
-  Initial release.
+  Updated SillyTavern to 1.20.1.
 developer: "SillyTavern (upstream); packaged by syntaxbube"
 website: https://sillytavern.app
 dependencies: []
