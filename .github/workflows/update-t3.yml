@@ -57,8 +57,9 @@ jobs:
           name: t3-candidate
           path: /tmp/t3-candidate
       - run: cp /tmp/t3-candidate/Dockerfile Dockerfile
+      - run: python3 -c 'import yaml' 2>/dev/null || pip install --quiet PyYAML
       - name: Test updater
-        run: python -m unittest tests/test_update_t3.py
+        run: python -m unittest tests/test_update_t3.py tests/test_release_notes.py
   build:
     needs: detect
     if: needs.detect.outputs.available == 'true'

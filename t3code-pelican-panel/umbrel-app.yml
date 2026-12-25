@@ -30,8 +30,22 @@ description: >-
   access to the Docker daemon. That access is equivalent to root on your
   Umbrel; only give admin accounts to people you trust. Stopping the app stops
   its game servers. Delete servers in the panel before uninstalling this app.
-releaseNotes: >-
-  Updated Pelican Panel to 1.0.1.
+releaseNotes: |-
+  - Make the panel easier to extend
+  - Pass the remember me choice to passkey sign-in
+  - Fix extra console height after back/forward
+  - Improve user management, OAuth login and webhooks
+  - Add the missing request type to ServerConfigurationCollection
+  - Include the server in the file search cache key
+  - Do not let the browser call getRecord on server form pages
+  - Only link upload fields to files they uploaded
+  - Require update permission to unlink a user's OAuth
+  - Harden link downloads, activity modals, API key list and .env writes
+  - Show user activity in a table and keep other users' IPs out of the page
+  - Tidy up the node auto-deploy command
+  - Check restart permission, server state and variable access in console popups
+
+  Full release notes: https://github.com/pelican/panel/releases/tag/v1.0.1
 developer: "Pelican (upstream); packaged by syntaxbube"
 website: https://pelican.dev
 dependencies: []

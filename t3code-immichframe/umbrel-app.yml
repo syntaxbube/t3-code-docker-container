@@ -20,8 +20,18 @@ description: >-
   Umbrel's login is not added in front of the frame, so frame devices can
   connect directly. Anyone on your network can then view the slideshow: set an
   Authentication Secret in /admin to require it on every device.
-releaseNotes: >-
-  Updated ImmichFrame to 1.0.41.0.
+releaseNotes: |-
+  ImmichFrame now supports Immich v4, and requires Immich v4.0.0 or newer.
+
+  Breaking Changes:
+  Immich v4 changed its search responses, so earlier ImmichFrame releases could not read them and failed to load photos. This release works with the new API. Update your Immich server to v4.0.0 or newer together with ImmichFrame: an older server, including a v4.0.0 pre-release, is logged as unsupported and the slideshow may not work. Nothing in your ImmichFrame config has to change.
+
+  If you call the ImmichFrame API from your own scripts, note that asset, album, person and tag responses now contain fewer fields. For example, originalPath, isFavorite and the EXIF latitude and longitude are gone.
+
+  Local development no longer hangs on "Launching the SPA proxy...":
+  If you run ImmichFrame from source with make dev, the page at http://localhost:5217/ never got past "Launching the SPA proxy...". It was looking for the frontend dev server over HTTPS, while that server only speaks HTTP. The address is now correct. Docker installations were not affected.
+
+  Full release notes: https://github.com/immichFrame/ImmichFrame/releases/tag/v1.0.41.0
 developer: "ImmichFrame (upstream); packaged by syntaxbube"
 website: https://immichframe.dev
 dependencies: []

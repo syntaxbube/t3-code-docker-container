@@ -13,8 +13,16 @@ description: >-
 
   Open the app and create the admin account. Add libraries from the downloads
   folder, which is your Downloads folder in the Umbrel Files app.
-releaseNotes: >-
-  Updated Kavita to 0.9.2.0.
+releaseNotes: |-
+  I promise you when I start these release windows, I'm not planning to ship more than we have before, but here we are shipping one of our biggest releases along with the most exciting feature—Kobo Sync Support!
+
+  This release contains a lot of foundational work, like moving off Zone.js (which is a big deal for Angular fans), massively improving the scanner performance (3.5 mins -> 4 seconds for my 1.2K series library), driving more information via the UI to reduce log digging, and making it easier for the dev team to design/fix bugs for unique setups. As usual, some of the big changes are highlighted below. Let's get into it!
+
+  Going Full-time on Kavita Development!
+
+  When I started Kavita+, it was always for 2 reasons: 1 - Bring online functionality to Kavita without muddying Kavita with scraping/external site dependencies and 2 - the ability to go full time on Kavita. Finally, I've hit the financial milestone to be able to pull the trigger (and got my wife's approval). Starting next year, I will be shifting to working on Kavita full time, financed by Kavita+.
+
+  Full release notes: https://github.com/Kareadita/Kavita/releases/tag/v0.9.2
 developer: "Kareadita (upstream); packaged by syntaxbube"
 website: https://www.kavitareader.com
 dependencies: []

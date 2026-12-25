@@ -5,6 +5,7 @@ import hashlib
 import json
 import tempfile
 import shutil
+import yaml
 
 spec = importlib.util.spec_from_file_location('update_t3', Path(__file__).parents[1] / 'scripts/update_t3.py')
 updater = importlib.util.module_from_spec(spec)
@@ -53,7 +54,17 @@ class UpdateTests(unittest.TestCase):
             candidate.mkdir()
             source = (root / 'Dockerfile').read_text()
             (candidate / 'Dockerfile').write_text(updater.update_dockerfile(source, '0.2.0', {'amd64':'a'*64, 'arm64':'b'*64}))
-            (candidate / 'release.json').write_text(json.dumps({'version':'0.2.0', 'package_version':'0.2.0-umbrel.1', 'previous_dockerfile_sha256':hashlib.sha256(source.encode()).hexdigest()}))
+            notes = updater.build_release_notes('0.2.0', [{
+                'tag_name': 'v0.2.0',
+                'html_url': 'https://github.com/pingdotgg/t3code/releases/tag/v0.2.0',
+                'body': '- **Voice notes.** Record audio directly.\n\n<details><summary>Full</summary>\n* noise',
+            }])
+            (candidate / 'release.json').write_text(json.dumps({
+                'version': '0.2.0',
+                'package_version': '0.2.0-umbrel.1',
+                'previous_dockerfile_sha256': hashlib.sha256(source.encode()).hexdigest(),
+                'release_notes': notes,
+            }))
             app_before = (root / 't3code-t3-code/umbrel-app.yml').read_bytes()
             # A build based on stale source must never overwrite newer pins.
             (root / 'Dockerfile').write_text(source + '\n# changed during build\n')
@@ -64,7 +75,12 @@ class UpdateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 updater.promote(candidate, 'invalid', root)
             updater.promote(candidate, 'sha256:' + 'c'*64, root)
-            self.assertIn('version: "0.2.0-umbrel.1"', (root / 't3code-t3-code/umbrel-app.yml').read_text())
+            manifest = yaml.safe_load((root / 't3code-t3-code/umbrel-app.yml').read_text())
+            self.assertEqual(manifest['version'], '0.2.0-umbrel.1')
+            self.assertIn('Voice notes. Record audio directly.', manifest['releaseNotes'])
+            self.assertIn('Codex and Claude Code versions are unchanged.', manifest['releaseNotes'])
+            self.assertIn('https://github.com/pingdotgg/t3code/releases/tag/v0.2.0', manifest['releaseNotes'])
+            self.assertNotIn('noise', manifest['releaseNotes'])
             compose = (root / 't3code-t3-code/docker-compose.yml').read_text()
             self.assertIn(':0.2.0-umbrel.1@sha256:' + 'c'*64, compose)
             self.assertIn('${APP_DATA_DIR}/data/home:/home/node', compose)

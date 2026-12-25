@@ -34,8 +34,19 @@ description: >-
   app's data, including your provider keys, so only give access to people you
   trust. Updates to new Hermes Agent releases are published here
   automatically.
-releaseNotes: >-
-  Updated Hermes Agent to 1.1.1.
+releaseNotes: |-
+  Patch release. It fixes sign-in for the Hermes Mobile apps against a v1.1.0 gateway, and rolls up the 45 PRs merged since v1.1.0 for every channel: the desktop apps (macOS .dmg/.zip, Windows installers, Linux AppImages), the Microsoft Store app, the CLI, Docker and Hermes Cloud. Full curated notes for this window ship with v1.2.0.
+
+  Mobile sign-in fix:
+  Who was affected: anyone using the released Hermes Mobile apps with a gateway on v1.1.0. Android failed at sign-in, and iOS got stuck once its first access token expired.
+
+  What to do: update the gateway to v1.1.1. Installed mobile apps then work again without an app update.
+
+  v1.1.0 added a login id to the sign-in and refresh responses that released mobile apps could not read. The id now comes back in a response header instead. Desktop v1.1.0 still gets the copy it expects, so it stays signed in when the gateway is updated.
+
+  Known edge case: a gateway-to-gateway connection that signed in before this update, through a proxy that replaces its User-Agent, can lose its stored login id at the next refresh. Its own access keeps working.
+
+  Full release notes: https://github.com/NousResearch/hermes-agent/releases/tag/v1.1.1
 developer: "Nous Research (upstream); packaged by syntaxbube"
 website: https://hermes-agent.nousresearch.com
 dependencies: []

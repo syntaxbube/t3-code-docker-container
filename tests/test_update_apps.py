@@ -87,33 +87,56 @@ class ApplyTests(unittest.TestCase):
         self.assertEqual(text.count(f'image: {current}'), 1, service)
         compose.write_text(text.replace(f'image: {current}', f'image: {ref}'))
 
-    def run_apply(self, tags):
-        return updater.apply('t3code-paperclip', CONFIG, list_tags=lambda reg, repo: tags[repo],
-                             resolve=lambda reg, repo, tag: ('sha256:' + 'f' * 64, {}), root=self.root)
+    def run_apply(self, tags, releases=None):
+        def fake_fetch(_slug, _new, _old=None):
+            return [] if releases is None else releases
 
-    def test_primary_update_resets_revision_and_pins_digest(self):
+        return updater.apply('t3code-paperclip', CONFIG, list_tags=lambda reg, repo: tags[repo],
+                             resolve=lambda reg, repo, tag: ('sha256:' + 'f' * 64, {}),
+                             fetch_releases=fake_fetch, root=self.root)
+
+    def test_primary_update_resets_revision_pins_digest_and_includes_upstream_notes(self):
         current = updater.services('t3code-paperclip', self.root)
         result = self.run_apply({
             'paperclipai/paperclip': ['2026.1117.0', '2026.1201.0', '2026.1201.0-canary.1'],
             'library/postgres': [updater.image_tag(current['db']), '18.9-alpine', '19.1-alpine'],
-        })
+        }, releases=[{
+            'tag_name': 'v2026.1201.0',
+            'html_url': 'https://github.com/paperclipai/paperclip/releases/tag/v2026.1201.0',
+            'body': '## Highlights\n- Faster board loading (#123)\n- Fixed crash on startup',
+        }])
         compose = yaml.safe_load((self.root / 't3code-paperclip/docker-compose.yml').read_text())['services']
         manifest = yaml.safe_load((self.root / 't3code-paperclip/umbrel-app.yml').read_text())
         self.assertEqual(compose['server']['image'], 'ghcr.io/paperclipai/paperclip:2026.1201.0@sha256:' + 'f' * 64)
         self.assertEqual(compose['db']['image'], 'postgres:18.9-alpine@sha256:' + 'f' * 64)
         self.assertEqual(manifest['version'], '2026.1201.0-umbrel.1')
-        self.assertIn('Updated Paperclip to 2026.1201.0.', manifest['releaseNotes'])
+        self.assertIn('Faster board loading', manifest['releaseNotes'])
+        self.assertIn('Fixed crash on startup', manifest['releaseNotes'])
         self.assertIn('18.9-alpine', manifest['releaseNotes'])
+        self.assertIn('https://github.com/paperclipai/paperclip/releases/tag/v2026.1201.0', manifest['releaseNotes'])
+        self.assertIn('## Release notes', result['body'])
+        self.assertIn('Faster board loading', result['body'])
         self.assertEqual(result['title'], 'Update Paperclip to 2026.1201.0-umbrel.1')
         self.assertEqual(result['key'], 'ghcr.io/paperclipai/paperclip:2026.1201.0 postgres:18.9-alpine')
+
+    def test_primary_update_without_upstream_notes_falls_back_to_version_note(self):
+        current = updater.services('t3code-paperclip', self.root)
+        self.run_apply({
+            'paperclipai/paperclip': ['2026.1117.0', '2026.1201.0'],
+            'library/postgres': [updater.image_tag(current['db'])],
+        }, releases=[])
+        manifest = yaml.safe_load((self.root / 't3code-paperclip/umbrel-app.yml').read_text())
+        self.assertEqual(manifest['releaseNotes'], 'Updated Paperclip to 2026.1201.0.')
 
     def test_sidecar_only_update_bumps_revision(self):
         current = updater.services('t3code-paperclip', self.root)
         before = yaml.safe_load((self.root / 't3code-paperclip/umbrel-app.yml').read_text())['version']
         self.run_apply({'paperclipai/paperclip': [updater.image_tag(current['server'])],
                         'library/postgres': ['18.9-alpine']})
-        after = yaml.safe_load((self.root / 't3code-paperclip/umbrel-app.yml').read_text())['version']
-        self.assertEqual(after, updater.bump_version(before, None))
+        manifest = yaml.safe_load((self.root / 't3code-paperclip/umbrel-app.yml').read_text())
+        self.assertEqual(manifest['version'], updater.bump_version(before, None))
+        self.assertIn('Updated the bundled images of Paperclip.', manifest['releaseNotes'])
+        self.assertIn('postgres: 18.1-alpine to 18.9-alpine', manifest['releaseNotes'])
 
     def test_no_updates_changes_nothing(self):
         current = updater.services('t3code-paperclip', self.root)
@@ -142,6 +165,7 @@ class ApplyTests(unittest.TestCase):
             CONFIG,
             list_tags=lambda reg, repo: tags_by_repo[repo],
             resolve=resolve,
+            fetch_releases=lambda _slug, _new, _old=None: [],
             root=self.root,
         )
         compose = yaml.safe_load((self.root / 't3code-dusk-bot/docker-compose.yml').read_text())['services']
