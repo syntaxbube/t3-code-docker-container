@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-immichframe
 category: media
 name: ImmichFrame
-version: "1.0.40.0-umbrel.1"
+version: "1.0.41.0-umbrel.1"
 tagline: Turn a tablet or old screen into a photo frame for your Immich library
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/immich-frame.svg
 description: >-
@@ -21,7 +21,7 @@ description: >-
   connect directly. Anyone on your network can then view the slideshow: set an
   Authentication Secret in /admin to require it on every device.
 releaseNotes: >-
-  Initial release.
+  Updated ImmichFrame to 1.0.41.0.
 developer: "ImmichFrame (upstream); packaged by syntaxbube"
 website: https://immichframe.dev
 dependencies: []
