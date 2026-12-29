@@ -56,6 +56,7 @@
 | **Capy Dock** | Makes your Umbrel a device that [Capy](https://capy.ai)'s hosted coding agents run threads on. Needs a Capy account. | 8873 |
 | [**Maigret**](#osint-maigret-and-spiderfoot) | Find a username's accounts on thousands of sites, or try the usernames a name could produce. Builds reports and a graph. | 8874 |
 | [**SpiderFoot**](#osint-maigret-and-spiderfoot) | Automated OSINT on names, emails, usernames, phone numbers, domains and IP addresses, with 200+ modules. Runs the maintained spiderfoot-ng fork. | 8875 |
+| [**Prometheus**](#prometheus-and-grafana) | Collects your Umbrel's CPU, memory, disk, network and temperature history for Grafana. ⚠️ Host network, reads the host file system | 8876 |
 
 Each app's description on Umbrel explains its first sign-in and setup. Apps marked ⚠️ need more host access than their own data folder. The Docker socket is root-equivalent on your Umbrel; privileged apps can read hardware and drives. PufferPanel, Pelican Panel and Minecraft Server Manager stop their game servers when the app stops. Kavita, Unmanic and GameVault read media from your Umbrel Downloads folder.
 
@@ -151,6 +152,18 @@ Two web tools for looking up what is public about a person or an online identity
 - **[SpiderFoot](https://github.com/sammothxc/spiderfoot-ng)** (MIT, spiderfoot-ng fork) scans a name or username (typed in double quotes), email address, phone number, domain, IP address or Bitcoin address with 200+ modules and shows the results as tables and a graph. Use the *Passive* profile to avoid touching the target; *All* also probes it. Many modules need an API key from the service they query, which you add in Settings. Scans and keys are stored in the app's `data` folder. SpiderFoot publishes no image and has had no release since 2022, so the app uses spiderfoot-ng, a small community fork that is [updated automatically](docs/development.md#other-apps-updates-and-image-checks) like the other apps. Its author says AI wrote part of it.
 
 Both make their requests from your Umbrel's internet connection, so the sites and services they query see its IP address, and SpiderFoot's modules send them the target. Neither searches by photo: reverse image search needs an index of the web, so it takes a hosted service such as Google Lens, TinEye or Yandex. Use these tools only on people and systems you have a right to look up.
+
+## Prometheus and Grafana
+
+[Prometheus](https://github.com/prometheus/prometheus) (Apache-2.0) stores your Umbrel's system stats, and the official **Grafana** app from the Umbrel App Store displays them. The app bundles [node_exporter](https://github.com/prometheus/node_exporter), which measures CPU, memory, disks, network and temperature, so there is nothing to configure in Prometheus.
+
+1. [Add the store](#add-the-store), install **Prometheus**, and install **Grafana** from the Umbrel App Store.
+2. In Grafana, open **Connections → Data sources**, add **Prometheus**, set the server URL to `http://t3code-prometheus_server_1:9090`, and select **Save & test**.
+3. Open **Dashboards → New → Import**, enter `1860` ([Node Exporter Full](https://grafana.com/grafana/dashboards/1860-node-exporter-full/)), select **Load**, choose the Prometheus data source and import.
+
+- **History** is kept for 30 days or up to 5 GB, whichever comes first. Change that, or add other machines and apps to collect from, in `data/config/prometheus.yml` in the app's data folder, then restart the app. App updates keep your changes.
+- **Access:** node_exporter uses the host network and reads the host's file system read-only as an unprivileged user. It listens on Umbrel's internal app network only, not on your LAN. Umbrel's login protects the Prometheus page, but other apps on your Umbrel can read the metrics without a password; Grafana connects the same way.
+- **Per-container stats** are not included, because collecting them needs root-equivalent access. Beszel in this store shows them.
 
 ## Development and contributing
 
