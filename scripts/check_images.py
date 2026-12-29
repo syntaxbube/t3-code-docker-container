@@ -12,10 +12,12 @@ With --boot, the app is started with Docker Compose the way Umbrel would start i
 service behind Umbrel's app proxy must answer HTTP.
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import fnmatch
 import gzip
 import http.client
 import json
+import multiprocessing
 import os
 from pathlib import Path
 import shutil
@@ -73,64 +75,77 @@ def _layer_stream(response, media_type):
     return response
 
 
-def scan_layers(layers, ignore=()):
-    """Apply layers in order (honouring whiteouts) and return {path: problem} for the final image.
+def scan_layer(stream, ignore=()):
+    """Scan one layer on its own, so layers can be scanned in any order; see merge_layers.
 
-    `layers` yields readable tar streams, lowest layer first.
+    Returns (problems, links, replaced, hidden, opaque). `links` maps hard links whose target has
+    no problem in this layer to the paths to look up in the layers below.
     """
+    current, links, replaced, hidden, opaque = {}, {}, set(), set(), set()
+    with tarfile.open(fileobj=stream, mode='r|') as tar:
+        for member in tar:
+            path = member.name.removeprefix('./').lstrip('/')
+            directory, _, name = path.rpartition('/')
+            if name == '.wh..wh..opq':  # opaque directory: lower-layer children are hidden
+                opaque.add(directory + '/' if directory else '')
+                continue
+            if name.startswith('.wh.'):
+                hidden.add((directory + '/' if directory else '') + name[4:])
+                continue
+            replaced.add(path)
+            current.pop(path, None)
+            links.pop(path, None)
+            if member.islnk():  # a hard link is the same file under another name
+                target = member.linkname.removeprefix('./').lstrip('/')
+                if not any(fnmatch.fnmatch(path, pattern) for pattern in ignore):
+                    if target in current:
+                        current[path] = current[target]
+                    else:
+                        links[path] = links.get(target, ()) + (target,)
+                continue
+            if not member.isreg() or member.size < 64:
+                continue
+            handle = tar.extractfile(member)
+            header = handle.read(64)
+            if (
+                len(header) < 64
+                or header[:4] != b'\x7fELF'
+                or header[4] != 2
+                or header[5] != 1
+                or struct.unpack_from('<H', header, 18)[0] != EM_AARCH64
+            ):
+                continue
+            # Program headers can sit anywhere; patchelf moves them to the end of the file.
+            phoff = struct.unpack_from('<Q', header, 32)[0]
+            phentsize, phnum = struct.unpack_from('<HH', header, 54)
+            table_size = phentsize * phnum
+            if phoff < 64 or phentsize < 24 or table_size == 0 or phoff + table_size > member.size:
+                continue
+            skip = phoff - 64
+            while skip > 0:
+                chunk = handle.read(min(skip, 65536))
+                if not chunk:
+                    break
+                skip -= len(chunk)
+            if skip > 0:
+                continue
+            phdrs = handle.read(table_size)
+            problem = misaligned_segment(header, phdrs)
+            if problem and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore):
+                current[path] = problem
+    return current, links, replaced, hidden, opaque
+
+
+def merge_layers(results):
+    """Apply scan_layer results, lowest layer first, and return {path: problem} for the final image."""
     bad = {}
-    for stream in layers:
+    for current, links, replaced, hidden, opaque in results:
+        for path, targets in links.items():
+            problem = next((bad[target] for target in targets if target in bad), None)
+            if problem:
+                current[path] = problem
         # Whiteouts only hide entries from lower layers, wherever they appear in this layer's
-        # archive (OCI image spec), so this layer's own results are kept apart until the end.
-        current, replaced, hidden, opaque = {}, set(), set(), set()
-        with tarfile.open(fileobj=stream, mode='r|') as tar:
-            for member in tar:
-                path = member.name.removeprefix('./').lstrip('/')
-                directory, _, name = path.rpartition('/')
-                if name == '.wh..wh..opq':  # opaque directory: lower-layer children are hidden
-                    opaque.add(directory + '/' if directory else '')
-                    continue
-                if name.startswith('.wh.'):
-                    hidden.add((directory + '/' if directory else '') + name[4:])
-                    continue
-                replaced.add(path)
-                current.pop(path, None)
-                if member.islnk():  # a hard link is the same file under another name
-                    target = member.linkname.removeprefix('./').lstrip('/')
-                    problem = current.get(target, bad.get(target))
-                    if problem and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore):
-                        current[path] = problem
-                    continue
-                if not member.isreg() or member.size < 64:
-                    continue
-                handle = tar.extractfile(member)
-                header = handle.read(64)
-                if (
-                    len(header) < 64
-                    or header[:4] != b'\x7fELF'
-                    or header[4] != 2
-                    or header[5] != 1
-                    or struct.unpack_from('<H', header, 18)[0] != EM_AARCH64
-                ):
-                    continue
-                # Program headers can sit anywhere; patchelf moves them to the end of the file.
-                phoff = struct.unpack_from('<Q', header, 32)[0]
-                phentsize, phnum = struct.unpack_from('<HH', header, 54)
-                table_size = phentsize * phnum
-                if phoff < 64 or phentsize < 24 or table_size == 0 or phoff + table_size > member.size:
-                    continue
-                skip = phoff - 64
-                while skip > 0:
-                    chunk = handle.read(min(skip, 65536))
-                    if not chunk:
-                        break
-                    skip -= len(chunk)
-                if skip > 0:
-                    continue
-                phdrs = handle.read(table_size)
-                problem = misaligned_segment(header, phdrs)
-                if problem and not any(fnmatch.fnmatch(path, pattern) for pattern in ignore):
-                    current[path] = problem
+        # archive (OCI image spec), so this layer's own results are added last.
         bad = {
             path: problem for path, problem in bad.items()
             if path not in replaced
@@ -141,18 +156,35 @@ def scan_layers(layers, ignore=()):
     return bad
 
 
-def scan_image(ref, ignore=(), index=None):
-    reg, repo, _, digest = registry.parse_ref(ref)
-    arm = registry.platform_manifest(reg, repo, digest, 'arm64', index=index)
-    if arm is None:
-        return None
+def scan_layers(layers, ignore=()):
+    """Scan readable tar streams, lowest layer first; {path: problem} for the final image."""
+    return merge_layers(scan_layer(stream, ignore) for stream in layers)
 
-    def layers():
-        for layer in arm['layers']:
-            with registry.open_blob(reg, repo, layer['digest']) as response:
-                yield _layer_stream(response, layer['mediaType'])
 
-    return scan_layers(layers(), ignore)
+def _scan_blob(reg, repo, layer, ignore):
+    with registry.open_blob(reg, repo, layer['digest']) as response:
+        return scan_layer(_layer_stream(response, layer['mediaType']), ignore)
+
+
+def scan_images(indexes, ignore=()):
+    """{ref: {path: problem}} for the ARM64 images of {ref: index}.
+
+    Decompressing takes most of the time, so layers are scanned in parallel processes.
+    """
+    layers = {}
+    for ref, index in indexes.items():
+        reg, repo, _, digest = registry.parse_ref(ref)
+        manifest = registry.platform_manifest(reg, repo, digest, 'arm64', index=index)
+        layers[ref] = [(reg, repo, layer) for layer in manifest['layers']]
+    if not layers:
+        return {}
+    # Spawned, not forked: check_app calls this while another thread boots the app.
+    with ProcessPoolExecutor(2 * (os.cpu_count() or 1), multiprocessing.get_context('spawn')) as pool:
+        # The largest layers start first, so none is left to run alone at the end.
+        order = sorted({(ref, i) for ref in layers for i in range(len(layers[ref]))},
+                       key=lambda item: -layers[item[0]][item[1]][2].get('size', 0))
+        futures = {(ref, i): pool.submit(_scan_blob, *layers[ref][i], ignore) for ref, i in order}
+        return {ref: merge_layers(futures[ref, i].result() for i in range(len(layers[ref]))) for ref in layers}
 
 
 def check_platforms(ref, amd64_only, index=None):
@@ -187,6 +219,20 @@ def umbrel_env(app, workdir):
     return env
 
 
+def probe_often(services):
+    """Run the health checks other services wait for every second during startup.
+
+    Docker otherwise waits a whole interval (often 10 seconds) before the first probe.
+    """
+    for service in services.values():
+        needs = service.get('depends_on')
+        for name, need in needs.items() if isinstance(needs, dict) else ():
+            check = services[name].get('healthcheck')
+            if need.get('condition') == 'service_healthy' and check:
+                check.setdefault('start_period', check.get('interval', '30s'))
+                check['start_interval'] = '1s'
+
+
 def boot(app, timeout=300):
     """Start the app like Umbrel does and wait for the proxied service to answer HTTP."""
     manifest = yaml.safe_load((ROOT / app / 'umbrel-app.yml').read_text())
@@ -200,6 +246,7 @@ def boot(app, timeout=300):
                 env.append(f'{setting["name"]}={value}')
             else:
                 env.setdefault(setting['name'], value)
+    probe_often(compose['services'])
     workdir = Path(tempfile.mkdtemp(prefix=f'{app}-'))
     compose_file = workdir / 'docker-compose.yml'
     env = base = None
@@ -232,11 +279,12 @@ def boot(app, timeout=300):
                     last = str(error)
                 finally:
                     conn.close()
-            time.sleep(5)
+            time.sleep(0.5)
         return False, f'{container}:{proxy["APP_PORT"]} did not answer within {timeout}s ({last})\n\n{logs()}'
     finally:
         if base is not None:
-            subprocess.run(base + ['down', '-v', '--timeout', '30'], env=env, capture_output=True)
+            # The data is thrown away, so there is nothing to shut down cleanly.
+            subprocess.run(base + ['down', '-v', '--timeout', '0'], env=env, capture_output=True)
         shutil.rmtree(workdir, ignore_errors=True)
 
 
@@ -255,22 +303,39 @@ def changed_apps(base_ref):
 
 
 def check_app(app, config, do_boot):
+    # Booting mostly waits for downloads and the app, so it runs alongside the scan.
+    with ThreadPoolExecutor(1) as background:
+        booting = background.submit(boot, app) if do_boot else None
+        ok, lines = check_app_images(app, config)
+        if booting:
+            booted, detail = booting.result()
+            ok &= booted
+            if booted:
+                lines.append(f'- ✅ boot: {detail}')
+            else:
+                lines += [f'- ❌ boot: {detail.splitlines()[0]}', '', '<details><summary>Logs</summary>', '', '```',
+                          '\n'.join(detail.splitlines()[2:]), '```', '</details>']
+    return ok, '\n'.join(lines) + '\n'
+
+
+def check_app_images(app, config):
     settings = config['apps'].get(app, {})
     amd64_only = settings.get('amd64_only')
     ignore = tuple(settings.get('scan_ignore', ()))
     images = {name: svc['image'] for name, svc in
               yaml.safe_load((ROOT / app / 'docker-compose.yml').read_text())['services'].items() if 'image' in svc}
     lines, ok = [f'### {app}', ''], True
-    cache = {}
+    indexes, checked = {}, {}
+    for ref in dict.fromkeys(images.values()):
+        reg, repo, _, digest = registry.parse_ref(ref)
+        _, indexes[ref] = registry.manifest(reg, repo, digest)
+        checked[ref] = check_platforms(ref, amd64_only, index=indexes[ref])
+    problems = {} if amd64_only else scan_images(
+        {ref: index for ref, index in indexes.items() if not checked[ref][1]}, ignore)
     for service, ref in images.items():
         short = ref.split('@')[0]
-        if ref not in cache:
-            reg, repo, _, digest = registry.parse_ref(ref)
-            _, index = registry.manifest(reg, repo, digest)
-            found, missing = check_platforms(ref, amd64_only, index=index)
-            bad = None if (missing or amd64_only) else scan_image(ref, ignore, index=index)
-            cache[ref] = (found, missing, bad)
-        found, missing, bad = cache[ref]
+        found, missing = checked[ref]
+        bad = problems.get(ref)
         if missing:
             ok = False
             lines.append(f'- ❌ `{service}` `{short}`: missing {", ".join(sorted(missing))} (has {", ".join(sorted(found))})')
@@ -284,15 +349,7 @@ def check_app(app, config, do_boot):
             lines += [f'  - `{path}`: {problem}' for path, problem in sorted(bad.items())[:15]]
         else:
             lines.append(f'- ✅ `{service}` `{short}`: AMD64 + ARM64, every ARM64 binary loads with 16 KB pages')
-    if do_boot:
-        booted, detail = boot(app)
-        ok &= booted
-        if booted:
-            lines.append(f'- ✅ boot: {detail}')
-        else:
-            lines += [f'- ❌ boot: {detail.splitlines()[0]}', '', '<details><summary>Logs</summary>', '', '```',
-                      '\n'.join(detail.splitlines()[2:]), '```', '</details>']
-    return ok, '\n'.join(lines) + '\n'
+    return ok, lines
 
 
 def main():

@@ -12,6 +12,7 @@
 #   amd64_only:  the app's main image has no ARM64 build, so the ARM64 checks are skipped.
 #   scan_ignore: glob patterns (in the image file system) the 16 KB page scan does not report,
 #                for files the package never loads.
+#   slow:        start this app's check first when every app is checked, because it takes longest.
 #   auto_merge:  merge the update's pull request once the image checks pass, for apps meant to
 #                stay on the latest release. Without it, a maintainer merges.
 
@@ -56,7 +57,7 @@ images:
   docker: {tags: '(?P<version>\d+\.\d+\.\d+)-cli', same_major: true}
 
 apps:
-  t3code-anysub: {primary: web}
+  t3code-anysub: {primary: web, slow: true}
   t3code-beszel: {primary: hub}
   t3code-capy:
     skip: Capy Dock is installed when the app starts, so no image gives the version; its Node.js image is updated by hand
@@ -69,7 +70,7 @@ apps:
   t3code-gotify: {primary: web}
   t3code-grist: {primary: web}
   t3code-healthchecks: {primary: web}
-  t3code-hermes-agent: {primary: server, auto_merge: true}
+  t3code-hermes-agent: {primary: server, auto_merge: true, slow: true}
   t3code-homepage: {primary: web}
   t3code-immichframe: {primary: web}
   t3code-jellystat: {primary: web}
@@ -83,6 +84,7 @@ apps:
   t3code-pairdrop: {primary: web}
   t3code-paperclip:
     primary: server
+    slow: true
     # Paperclip's embedded PostgreSQL can't load on 16 KB page kernels (paperclipai/paperclip#15250).
     # This package uses a separate Postgres container through DATABASE_URL, so those files never load.
     scan_ignore: ['app/node_modules/.pnpm/@embedded-postgres+*']

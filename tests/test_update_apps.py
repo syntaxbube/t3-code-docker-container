@@ -251,6 +251,14 @@ class PageScanTests(unittest.TestCase):
         ])
         self.assertEqual(bad, {})
 
+    def test_hard_links_across_layers(self):
+        bad = checker.scan_layers([
+            layer({'lib/a.so': BAD, 'lib/ok.so': GOOD}),
+            layer({'lib/b.so': ('link', 'lib/a.so'), 'lib/c.so': ('link', 'lib/b.so'),
+                   'lib/d.so': ('link', 'lib/ok.so'), 'lib/.wh.a.so': None}),
+        ])
+        self.assertEqual(set(bad), {'lib/b.so', 'lib/c.so'})
+
     def test_non_aarch64_elf_with_large_phoff_is_skipped(self):
         other = bytearray(64)
         other[:6] = b'\x7fELF\x02\x01'
@@ -258,6 +266,20 @@ class PageScanTests(unittest.TestCase):
         struct.pack_into('<Q', other, 32, 10**9)
         struct.pack_into('<HH', other, 54, 56, 4)
         self.assertEqual(checker.scan_layers([layer({'bin/x86': bytes(other)})]), {})
+
+
+class BootTests(unittest.TestCase):
+    def test_probes_often_only_where_a_service_waits(self):
+        services = {
+            'web': {'depends_on': {'db': {'condition': 'service_healthy'}, 'cache': {'condition': 'service_started'}}},
+            'worker': {'depends_on': ['web']},
+            'db': {'healthcheck': {'interval': '10s', 'retries': 5}},
+            'cache': {'healthcheck': {'interval': '10s'}},
+        }
+        checker.probe_often(services)
+        self.assertEqual(services['db']['healthcheck'],
+                         {'interval': '10s', 'retries': 5, 'start_period': '10s', 'start_interval': '1s'})
+        self.assertEqual(services['cache']['healthcheck'], {'interval': '10s'})
 
 
 if __name__ == '__main__':
