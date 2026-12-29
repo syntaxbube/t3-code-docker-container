@@ -1,0 +1,45 @@
+manifestVersion: 1
+id: t3code-prometheus
+category: networking
+name: Prometheus
+version: "3.17.0-umbrel.1"
+tagline: Collect your Umbrel's system stats for Grafana
+icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/prometheus.svg
+description: >-
+  Prometheus collects metrics and stores their history. This app comes with
+  node_exporter, so it records your Umbrel's CPU, memory, disk, network and
+  temperature from the first start. Use it as a data source for the Grafana app
+  from the Umbrel App Store.
+
+
+  Show your system stats in Grafana:
+  1. In Grafana, open Connections > Data sources, add Prometheus, set the
+     server URL to http://t3code-prometheus_server_1:9090 and select
+     Save & test.
+  2. Open Dashboards > New > Import, enter 1860 (Node Exporter Full), select
+     Load, choose the Prometheus data source and import.
+
+
+  Data is kept for 30 days or up to 5 GB, whichever comes first. To change that,
+  or to collect metrics from other machines and apps, edit
+  data/config/prometheus.yml in this app's data folder and restart the app.
+
+
+  node_exporter uses the host network and can read your Umbrel's file system
+  (read-only, as an unprivileged user) to measure the whole system. Umbrel's
+  login protects the Prometheus page, but other apps on your Umbrel can read the
+  metrics without a password, which is how Grafana connects.
+releaseNotes: >-
+  Initial release.
+developer: "Prometheus Authors (upstream); packaged by syntaxbube"
+website: https://prometheus.io
+dependencies: []
+repo: https://github.com/prometheus/prometheus
+support: https://github.com/syntaxbube/t3-code-docker-container/issues
+port: 8876
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: syntaxbube
+submission: https://github.com/syntaxbube/t3-code-docker-container

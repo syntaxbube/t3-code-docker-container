@@ -176,7 +176,9 @@ def umbrel_env(app, workdir):
                 sub.chmod(0o777)  # Umbrel creates these for its own user; containers use various UIDs
     env = dict(os.environ, APP_ID=app, APP_DATA_DIR=str(app_data), UMBREL_ROOT=str(workdir / 'umbrel'),
                APP_PASSWORD='ci-test-password-1234', APP_SEED='0' * 64, DEVICE_HOSTNAME='umbrel',
-               DEVICE_DOMAIN_NAME='umbrel.local', APP_DOMAIN='umbrel.local', APP_HIDDEN_SERVICE='not-enabled.onion')
+               DEVICE_DOMAIN_NAME='umbrel.local', APP_DOMAIN='umbrel.local', APP_HIDDEN_SERVICE='not-enabled.onion',
+               # Docker's default bridge; umbrelOS uses its app network's gateway, 10.21.0.1.
+               GATEWAY_IP='172.17.0.1')
     exports = ROOT / app / 'exports.sh'
     if exports.exists():
         out = subprocess.run(['bash', '-c', f'set -a; . "{exports}"; env -0'], env=env, check=True,

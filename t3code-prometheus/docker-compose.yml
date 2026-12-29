@@ -1,0 +1,37 @@
+version: "3.7"
+services:
+  app_proxy:
+    environment:
+      APP_HOST: t3code-prometheus_server_1
+      APP_PORT: 9090
+  server:
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    user: "1000:1000"
+    restart: on-failure
+    # node_exporter runs on the host network, so it is reached at the host's address on
+    # Umbrel's app network.
+    extra_hosts:
+      - node-exporter:${GATEWAY_IP}
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/etc/prometheus
+      - ${APP_DATA_DIR}/data/db:/prometheus
+  node_exporter:
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    restart: on-failure
+    # Required to see the host's network interfaces instead of the container's.
+    network_mode: host
+    command:
+      # Only listen on Umbrel's app network, not on the LAN.
+      - --web.listen-address=${GATEWAY_IP}:9100
+      - --path.rootfs=/host
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      # umbrelOS's root file system is an overlay on the data disk, and node_exporter skips
+      # overlays by default. Keep it, and skip Docker's overlays by path instead.
+      - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|erofs|sysfs|tracefs)$$
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|mnt/root|run/credentials/.+|(.+/)?var/lib/docker/.+)($$|/)
+      # Every container adds a veth interface with a random name.
+      - --collector.netdev.device-exclude=^veth
+      - --collector.netclass.ignored-devices=^veth
+    volumes:
+      - /:/host:ro,rslave

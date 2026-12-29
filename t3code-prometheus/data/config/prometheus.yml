@@ -1,0 +1,28 @@
+# Restart the app after changing this file.
+# Reference: https://prometheus.io/docs/prometheus/latest/configuration/configuration/
+global:
+  scrape_interval: 15s
+
+# Old data is deleted when either limit is reached.
+storage:
+  tsdb:
+    retention:
+      time: 30d
+      size: 5GB
+
+scrape_configs:
+  # This Umbrel's CPU, memory, disk, network and temperature (bundled node_exporter).
+  - job_name: node
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          instance: umbrel
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Another machine running node_exporter:
+  # - job_name: other-machines
+  #   static_configs:
+  #     - targets: ['192.168.1.50:9100']

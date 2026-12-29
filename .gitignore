@@ -11,3 +11,4 @@ t3code-*/data/**/*
 !t3code-pufferpanel/data/config/config.json
 !t3code-gatus/data/config/config.yaml
 !t3code-glance/data/config/glance.yml
+!t3code-prometheus/data/config/prometheus.yml
