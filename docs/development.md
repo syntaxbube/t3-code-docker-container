@@ -103,6 +103,8 @@ For a manual release:
 
 - The [Dockerfile](../Dockerfile) downloads T3 Code and `cloudflared` and installs Codex in separate parallel BuildKit stages with no extra `apt-get` download stage. The T3 Code layer is last among the tool layers, so a T3 version bump (the most frequent change) reuses the cached apt and Codex layers. Keep the `ARG T3_VERSION=`, `test "$T3_VERSION" = …;` and `checksum=` line formats unchanged; `scripts/update_t3.py` rewrites them.
 - Image builds and smoke tests run in parallel with the unit and browser tests. Only the multi-platform manifest (`manifest` job) and update promotion require the tests to pass.
+- App images checks every app in its own job, as many at once as GitHub allows (20 on the Free plan). The apps marked `slow` in `scripts/app-updates.yml` start first. Within a job, the app boots while the ARM64 layers are scanned in parallel processes. During the boot test, health checks that another service waits for run every second at startup, which needs Docker Engine 25 or later.
+- A change to `scripts/validate.py`, such as the app count when adding an app, only runs Validate store; it does not rebuild the T3 Code image.
 - Superseded pull request runs are cancelled automatically.
 
 Prefer Umbrel-managed application updates to running `t3 update` or global npm upgrades inside the container. Image recreation should replace the runtime without hiding new binaries behind old persisted installations.

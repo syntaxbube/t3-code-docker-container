@@ -39,7 +39,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           all_apps() {
-            python3 -c 'import json, yaml; print(json.dumps(sorted(yaml.safe_load(open("scripts/app-updates.yml"))["apps"])))'
+            python3 -c 'import json, yaml; apps = yaml.safe_load(open("scripts/app-updates.yml"))["apps"]; print(json.dumps(sorted(apps, key=lambda app: (not apps[app].get("slow"), app))))'
           }
           checker_changed() {
             git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE '^(scripts/(check_images\.py|registry\.py)|\.github/workflows/app-images\.yml)$'
@@ -61,7 +61,6 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
-      max-parallel: 6
       matrix:
         app: ${{ fromJSON(needs.detect.outputs.apps) }}
     env:
