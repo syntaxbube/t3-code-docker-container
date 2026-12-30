@@ -13,8 +13,9 @@
 #   scan_ignore: glob patterns (in the image file system) the 16 KB page scan does not report,
 #                for files the package never loads.
 #   slow:        start this app's check first when every app is checked, because it takes longest.
-#   auto_merge:  merge the update's pull request once the image checks pass, for apps meant to
-#                stay on the latest release. Without it, a maintainer merges.
+#   auto_merge:  also merge new major versions once the image checks pass, for apps meant to stay
+#                on the latest release. Other updates always merge when the checks pass; without
+#                this, a new major version of any of the app's images waits for a maintainer.
 
 images:
   henrygd/beszel: {tags: '(?P<version>\d+\.\d+\.\d+)'}
