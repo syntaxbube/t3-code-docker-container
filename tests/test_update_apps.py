@@ -53,6 +53,12 @@ class TagSelectionTests(unittest.TestCase):
         self.assertGreater(updater.version_key('2026.1117.0'), updater.version_key('2026.1106.0'))
         self.assertGreater(updater.version_key('0.9.1.4'), updater.version_key('0.9.1'))
 
+    def test_major_version_detection(self):
+        self.assertTrue(updater.is_major(self.rule, 'v7.4.0', 'v8.0.0'))
+        self.assertTrue(updater.is_major(self.rule, 'v9.9.9', 'v10.0.0'))
+        self.assertFalse(updater.is_major(self.rule, 'v1.2.3', 'v1.10.0'))
+        self.assertFalse(updater.is_major(self.rule, 'v0.8.8', 'v0.9.0'))
+
 
 class ManifestTests(unittest.TestCase):
     def test_version_bumps(self):
@@ -114,6 +120,21 @@ class ApplyTests(unittest.TestCase):
                         'library/postgres': ['18.9-alpine']})
         after = yaml.safe_load((self.root / 't3code-paperclip/umbrel-app.yml').read_text())['version']
         self.assertEqual(after, updater.bump_version(before, None))
+
+    def test_only_major_updates_wait_for_a_maintainer(self):
+        def auto_merge(server, db, **settings):
+            config = {**CONFIG, 'apps': {'t3code-paperclip': {'primary': 'server', **settings}},
+                      'images': {**CONFIG['images'], 'postgres': {'tags': CONFIG['images']['postgres']['tags']}}}
+            self.pin('server', 'ghcr.io/paperclipai/paperclip:2026.1117.0@sha256:' + 'a' * 64)
+            self.pin('db', 'postgres:18.1-alpine@sha256:' + 'a' * 64)
+            tags = {'paperclipai/paperclip': [server], 'library/postgres': [db]}
+            return updater.apply('t3code-paperclip', config, list_tags=lambda reg, repo: tags[repo],
+                                 resolve=lambda reg, repo, tag: ('sha256:' + 'f' * 64, {}), root=self.root)['auto_merge']
+
+        self.assertIs(auto_merge('2026.1201.0', '18.9-alpine'), True)
+        self.assertIs(auto_merge('2027.0105.0', '18.1-alpine'), False)
+        self.assertIs(auto_merge('2026.1201.0', '19.1-alpine'), False)  # a sidecar's major counts too
+        self.assertIs(auto_merge('2027.0105.0', '18.1-alpine', auto_merge=True), True)
 
     def test_no_updates_changes_nothing(self):
         current = updater.services('t3code-paperclip', self.root)

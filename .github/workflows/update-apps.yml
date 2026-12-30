@@ -1,8 +1,9 @@
 name: Update apps
 # Daily check for newer stable upstream images of every app except T3 Code (see update-t3.yml).
 # Each app with an update gets its own pull request with the new tags pinned by digest, a bumped
-# package version, and the App images checks run against the new images. Only apps marked
-# auto_merge in scripts/app-updates.yml merge themselves, and only when every check passed.
+# package version, and the App images checks run against the new images. When every check passed,
+# it merges itself, except that a new major version waits for a maintainer unless the app is
+# marked auto_merge in scripts/app-updates.yml.
 # The pull requests need the UPDATE_APPS_TOKEN secret for their own checks to start without
 # approval: GitHub holds the runs of pull requests opened with the built-in GITHUB_TOKEN.
 on:
@@ -71,6 +72,7 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "title=$TITLE" >> "$GITHUB_OUTPUT"
           echo "marker=$MARKER" >> "$GITHUB_OUTPUT"
+          python3 -c 'import json; print("auto_merge=" + json.dumps(json.load(open("/tmp/summary.json"))["auto_merge"]))' >> "$GITHUB_OUTPUT"
       - if: steps.apply.outputs.changed == 'true'
         run: python3 scripts/validate.py
       - name: Check the new images
@@ -84,6 +86,7 @@ jobs:
           TITLE: ${{ steps.apply.outputs.title }}
           MARKER: ${{ steps.apply.outputs.marker }}
           CHECKS: ${{ steps.checks.outcome }}
+          AUTO_MERGE: ${{ steps.apply.outputs.auto_merge }}
           # Only this step gets the personal token; it pushes, opens and merges the pull request.
           GH_TOKEN: ${{ secrets.UPDATE_APPS_TOKEN || github.token }}
           HAS_TOKEN: ${{ secrets.UPDATE_APPS_TOKEN != '' }}
@@ -100,6 +103,10 @@ jobs:
               echo "Both architectures, the 16 KB page scan (Raspberry Pi 5) and the boot test passed."
             else
               echo "**Some checks failed, so this pull request is a draft.** Review before merging."
+            fi
+            if [ "$AUTO_MERGE" != true ]; then
+              echo
+              echo "**This is a new major version, so it doesn't merge itself.** Check the upstream release notes first."
             fi
             echo
             cat /tmp/report.md 2>/dev/null || echo "The checks did not produce a report; see the workflow run."
@@ -132,11 +139,14 @@ jobs:
             if [ "$CHECKS" = success ]; then gh pr ready "$number" || true; else gh pr ready "$number" --undo || true; fi
           fi
           echo "$TITLE: checks $CHECKS, branch $BRANCH" >> "$GITHUB_STEP_SUMMARY"
-          auto_merge=$(python3 -c 'import os, yaml; print(bool(yaml.safe_load(open("scripts/app-updates.yml"))["apps"][os.environ["APP"]].get("auto_merge")))')
-          if [ "$CHECKS" = success ] && [ "$auto_merge" = True ] && [ -n "$number" ]; then
-            if gh pr merge "$number" --merge; then
-              echo "$TITLE: merged automatically (auto_merge)" >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "::warning::$TITLE: automatic merge failed; the pull request stays open for a maintainer."
-            fi
+          if [ "$CHECKS" = success ] && [ "$AUTO_MERGE" = true ] && [ -n "$number" ]; then
+            # Other apps' updates merge at the same time, which can make GitHub refuse a merge briefly.
+            for attempt in 1 2 3; do
+              if gh pr merge "$number" --merge; then
+                echo "$TITLE: merged automatically" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              [ "$attempt" = 3 ] || sleep 10
+            done
+            echo "::warning::$TITLE: automatic merge failed; the pull request stays open for a maintainer."
           fi

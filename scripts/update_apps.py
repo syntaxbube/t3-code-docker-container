@@ -61,6 +61,11 @@ def newest_tag(rule, current_tag, tags):
     return best_tag
 
 
+def is_major(rule, old_tag, new_tag):
+    """Whether the first version number changes, as in 7.4.0 -> 8.0.0."""
+    return version_key(tag_version(rule, old_tag))[0] != version_key(tag_version(rule, new_tag))[0]
+
+
 def services(app, root=ROOT):
     compose = yaml.safe_load((root / app / 'docker-compose.yml').read_text())['services']
     return {name: svc['image'] for name, svc in compose.items() if 'image' in svc}
@@ -129,13 +134,14 @@ def apply(app, config, list_tags=registry.list_tags, resolve=registry.manifest, 
             raise ValueError(f'{app}/{service}: image line not found {expected} time(s)')
     manifest = yaml.safe_load(manifest_text)
     resolved = {}
-    primary_version, lines = None, []
+    primary_version, major, lines = None, False, []
     for service, old_ref, new_tag in updates:
         if old_ref not in resolved:
             reg, repo, _, _ = registry.parse_ref(old_ref)
             digest, _ = resolve(reg, repo, new_tag)
             resolved[old_ref] = f'{image_name(old_ref)}:{new_tag}@{digest}'
         rule = config['images'][image_name(old_ref)]
+        major |= is_major(rule, image_tag(old_ref), new_tag)
         if service == settings['primary']:
             primary_version = tag_version(rule, new_tag)
         lines.append((service, image_name(old_ref), image_tag(old_ref), new_tag))
@@ -159,6 +165,8 @@ def apply(app, config, list_tags=registry.list_tags, resolve=registry.manifest, 
         # Identifies this exact update; a declined pull request is matched by it, not by the title,
         # which stays the same when only a database or sidecar moves on to another release.
         'key': ' '.join(sorted({f'{name}:{new}' for _, name, _, new in lines})),
+        # A new major version of any image waits for a maintainer, unless the app opts in.
+        'auto_merge': not major or bool(settings.get('auto_merge')),
         'app': app, 'name': manifest['name'], 'version': version,
         'title': f'Update {manifest["name"]} to {version}',
         'body': f'| Service | Image | From | To |\n| --- | --- | --- | --- |\n{table}\n',
