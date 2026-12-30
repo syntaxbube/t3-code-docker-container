@@ -2,7 +2,7 @@ manifestVersion: 1
 id: t3code-beszel
 category: networking
 name: Beszel
-version: "0.21.2-umbrel.1"
+version: "0.22.0-umbrel.1"
 tagline: Lightweight server monitoring with history and alerts
 icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@26617a58c6989101429e7035d0aa40f537cf5d16/svg/beszel.svg
 description: >-
@@ -23,7 +23,8 @@ description: >-
   Docker socket, so that access is equivalent to root on your Umbrel. Other
   machines can be added with their own Beszel agent.
 releaseNotes: >-
-  Initial release.
+  Updated Beszel to 0.22.0.
+  henrygd/beszel-agent 0.21.2 to 0.22.0.
 developer: "henrygd (upstream); packaged by syntaxbube"
 website: https://beszel.dev
 dependencies: []
